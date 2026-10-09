@@ -1,6 +1,6 @@
 # Visão do projeto: Sukkiri Desk
 
-Sukkiri Desk é um app pessoal para macOS. Ele começa como um dock personalizado e vai além dele: o objetivo é deixar toda a área de trabalho arrumada. O propósito, as referências e a origem do nome estão em [`inspiracao.md`](inspiracao.md).
+Sukkiri Desk é um app pessoal para macOS. Ele começa como um dock personalizado e vai além dele: o objetivo é deixar toda a área de trabalho arrumada. A motivação, o propósito, as referências e a origem do nome estão em [`contexto.md`](contexto.md). As decisões estão em [`adr/`](adr/).
 
 - Nome do repositório: `sukkiri-desk`.
 - Bundle identifier previsto: `dev.bernardolm.sukkiri-desk`. Ele não deve mudar, porque as permissões de Acessibilidade e Gravação de Tela ficam associadas a ele e à assinatura.
