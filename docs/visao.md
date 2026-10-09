@@ -1,0 +1,103 @@
+# Visão do projeto: Dock personalizado para macOS
+
+## O que é
+
+Um app nativo para macOS que complementa ou substitui o Dock do sistema, feito para uso pessoal. Não será distribuído nem publicado na App Store.
+
+## Por que existe
+
+O Dock nativo não atende ao meu uso diário:
+
+- **Não agrupa apps por tipo.** Não dá para organizar em grupos como "Dev", "Navegador" ou "Comunicação".
+- **É ruim com muitas janelas do mesmo app.** Com várias janelas abertas de VS Code, Chrome, Finder, editor de texto etc., não há uma forma rápida de ver e escolher a janela certa.
+- **Não tem widgets úteis.** Não é possível colocar informações e atalhos que me ajudem no dia a dia.
+- **Tem animação demais.** Efeitos de ampliação, pulos e transições atrapalham mais do que ajudam.
+
+Já testei outros apps de dock e várias configurações. Nenhum chegou ao que eu quero.
+
+## Princípios
+
+- **Sem animação desnecessária.** O padrão é estático e direto. Qualquer movimento precisa ter motivo.
+- **Janelas em primeiro lugar.** Chegar à janela certa importa mais que abrir o app.
+- **Configuração simples.** No início, um arquivo de configuração (JSON ou YAML) em vez de tela de preferências.
+- **Leve e nativo.** Binário compilado, baixo consumo de memória e CPU.
+
+## Decisões técnicas
+
+| Item | Decisão |
+|---|---|
+| Linguagem | Swift |
+| Interface | SwiftUI para as telas e AppKit para o controle de janelas e painéis |
+| Build | Xcode instalado (compilador e ferramentas); desenvolvimento pelo terminal com Claude Code sempre que possível |
+| Distribuição | Só local, com assinatura de desenvolvimento gratuita (sem conta paga da Apple) |
+| Sandbox | Desligado, porque as APIs de Acessibilidade não funcionam com o sandbox ativo |
+
+### APIs do macOS que serão usadas
+
+| Necessidade | API |
+|---|---|
+| Listar apps abertos e reagir a abertura e fechamento | `NSWorkspace` e suas notificações |
+| Listar as janelas de cada app | API de Acessibilidade (`AXUIElement`, atributo `kAXWindowsAttribute`) e `CGWindowListCopyWindowInfo` |
+| Focar uma janela específica | `AXRaise` mais a ativação do app (`NSRunningApplication.activate`) |
+| Miniaturas das janelas | `ScreenCaptureKit` |
+| Barra flutuante, sempre visível e sem roubar o foco | `NSPanel` não ativável, em nível de janela flutuante |
+| Não aparecer no Dock nem no Cmd+Tab | `LSUIElement = true` no `Info.plist` |
+| Widgets | Views SwiftUI próprias dentro da barra |
+
+### Permissões necessárias
+
+- **Acessibilidade:** para listar e focar janelas.
+- **Gravação de Tela:** só para as miniaturas.
+
+Ponto de atenção: o macOS associa essas permissões à assinatura do app. Se a assinatura mudar a cada build, as permissões precisam ser concedidas de novo. Usar sempre a mesma identidade de assinatura (certificado de desenvolvimento) evita isso.
+
+## Limitações conhecidas
+
+1. **O Dock nativo não pode ser eliminado.** O mesmo processo controla Mission Control, Spaces, Cmd+Tab e tela cheia. A estratégia é escondê-lo e manter o novo app no lugar:
+   ```sh
+   defaults write com.apple.dock autohide -bool true
+   defaults write com.apple.dock autohide-delay -float 1000
+   killall Dock
+   ```
+   Para desfazer:
+   ```sh
+   defaults delete com.apple.dock autohide-delay
+   defaults write com.apple.dock autohide -bool false
+   killall Dock
+   ```
+2. **Widgets do sistema (WidgetKit) não podem ser embutidos** em app de terceiros. Os widgets serão próprios.
+3. **Spaces e desktops** só são bem controlados com APIs privadas da Apple, que podem quebrar a cada atualização do macOS. Fica fora do escopo inicial.
+4. **Janelas em outros Spaces** podem não aparecer pela API de Acessibilidade, que tende a enxergar só o Space atual (além das minimizadas). É preciso testar e decidir como tratar.
+
+## Fases
+
+### V1: núcleo
+- Barra fixa na tela, sem animação.
+- Apps fixados e apps abertos, organizados em grupos definidos por mim.
+- Indicação de quais apps estão abertos.
+- Clique abre o app ou traz o app para frente.
+- Grupos e apps fixados definidos em arquivo de configuração.
+
+### V2: janelas
+- Ao clicar (ou passar o mouse, a decidir) em um app, mostrar a lista das janelas abertas com o título.
+- Escolher a janela leva o foco direto para ela.
+- Depois: miniaturas das janelas.
+
+### V3: widgets
+- Widgets próprios dentro da barra. Quais serão ainda está em aberto.
+
+### Futuro (sem compromisso)
+- Tela de preferências.
+- Integração com Spaces, se valer o risco das APIs privadas.
+
+## Em aberto (a definir na especificação)
+
+- Posição da barra: embaixo, lateral ou topo? Ocupa a largura toda ou só o necessário?
+- Quais grupos e quais apps em cada um?
+- Apps abertos que não estão em nenhum grupo: onde aparecem?
+- Lista de janelas: abre com clique, com hover ou com os dois?
+- Formato da lista de janelas: só títulos, títulos com miniatura ou grade de miniaturas?
+- Quais widgets entram na V3?
+- Atalhos de teclado: quais são necessários?
+- Comportamento com mais de um monitor.
+- O app inicia junto com o login?
