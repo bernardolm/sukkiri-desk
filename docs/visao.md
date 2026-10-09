@@ -1,8 +1,14 @@
-# Visão do projeto: Dock personalizado para macOS
+# Visão do projeto: Sukkiri Desk
+
+Sukkiri Desk é um app pessoal para macOS. Ele começa como um dock personalizado e vai além dele: o objetivo é deixar toda a área de trabalho arrumada. O propósito, as referências e a origem do nome estão em [`inspiracao.md`](inspiracao.md).
+
+- Nome do repositório: `sukkiri-desk`.
+- Bundle identifier previsto: `dev.bernardolm.sukkiri-desk`. Ele não deve mudar, porque as permissões de Acessibilidade e Gravação de Tela ficam associadas a ele e à assinatura.
+- Subtítulo provisório: "um dock pragmático para macOS".
 
 ## O que é
 
-Um app nativo para macOS que complementa ou substitui o Dock do sistema, feito para uso pessoal. Não será distribuído nem publicado na App Store.
+O Sukkiri Desk é um app nativo para macOS que complementa ou substitui o Dock do sistema, feito para uso pessoal. Não será distribuído nem publicado na App Store.
 
 ## Por que existe
 
@@ -11,13 +17,13 @@ O Dock nativo não atende ao meu uso diário:
 - **Não agrupa apps por tipo.** Não dá para organizar em grupos como "Dev", "Navegador" ou "Comunicação".
 - **É ruim com muitas janelas do mesmo app.** Com várias janelas abertas de VS Code, Chrome, Finder, editor de texto etc., não há uma forma rápida de ver e escolher a janela certa.
 - **Não tem widgets úteis.** Não é possível colocar informações e atalhos que me ajudem no dia a dia.
-- **Tem animação demais.** Efeitos de ampliação, pulos e transições atrapalham mais do que ajudam.
+- **Movimentos demais e lentos.** Ampliação, pulos e transições demoradas atrasam o uso em vez de ajudar.
 
 Já testei outros apps de dock e várias configurações. Nenhum chegou ao que eu quero.
 
 ## Princípios
 
-- **Sem animação desnecessária.** O padrão é estático e direto. Qualquer movimento precisa ter motivo.
+- **Movimento rápido e com propósito.** Animações são bem-vindas quando curtas e úteis (dar feedback, orientar o olhar). Nada de efeitos lentos ou só decorativos.
 - **Janelas em primeiro lugar.** Chegar à janela certa importa mais que abrir o app.
 - **Configuração simples.** No início, um arquivo de configuração (JSON ou YAML) em vez de tela de preferências.
 - **Leve e nativo.** Binário compilado, baixo consumo de memória e CPU.
@@ -72,7 +78,7 @@ Ponto de atenção: o macOS associa essas permissões à assinatura do app. Se a
 ## Fases
 
 ### V1: núcleo
-- Barra fixa na tela, sem animação.
+- Barra fixa na tela, com transições rápidas (sem ampliação, pulos ou efeitos lentos).
 - Apps fixados e apps abertos, organizados em grupos definidos por mim.
 - Indicação de quais apps estão abertos.
 - Clique abre o app ou traz o app para frente.

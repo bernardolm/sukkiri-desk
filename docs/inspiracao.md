@@ -1,10 +1,10 @@
-# Inspiração e propósito
+# Sukkiri Desk: inspiração e propósito
 
-Este documento reúne o propósito do app e as referências que inspiram a forma de organizar a área de trabalho. Ele serve de base para a apresentação do app (README, descrição, subtítulo) e para os princípios de design da especificação.
+Este documento reúne o propósito do Sukkiri Desk e as referências que inspiram a forma de organizar a área de trabalho. Ele serve de base para a apresentação do app (README, descrição, subtítulo) e para os princípios de design da especificação.
 
 "Área de trabalho", aqui, é tudo o que se usa no sistema operacional: dock, menus, barras, janelas, widgets. Não é só o desktop.
 
-## Propósito: uma área de trabalho arrumada e funcional
+## Motivação: o que levou a criar o app
 
 No uso do computador, perde-se foco, concentração e calma quando:
 
@@ -13,11 +13,20 @@ No uso do computador, perde-se foco, concentração e calma quando:
 - fica a impressão de que as coisas estão fora do lugar;
 - há informação demais ao mesmo tempo, útil ou não (excesso de estímulos visuais e sensoriais).
 
-O objetivo **não** é organizar para abrir espaço vazio. É organizar para:
+## Propósito
+
+Deixar a área de trabalho do macOS arrumada e funcional. O objetivo **não** é organizar para abrir espaço vazio. É organizar para:
 
 - facilitar o dia a dia e ser funcional;
 - ocupar menos a mente com "onde está cada ferramenta ou informação";
 - deixar a cabeça livre para focar no que importa na tarefa do momento.
+
+## O nome: Sukkiri Desk
+
+- ***Sukkiri*** (すっきり) é a expressão japonesa para a sensação depois de arrumar: limpo, leve, desobstruído, claro. Também se usa para a cabeça ("cabeça leve, clara"). Ela descreve o efeito que o app quer causar, e não a ferramenta.
+- ***Desk*** vem da "metáfora do desktop", o nome clássico de toda a interface gráfica (mesa, pastas, janelas). Também lembra a mesa física arrumada. Ela cobre a área de trabalho inteira, e não uma peça só, como "dock".
+
+O caminho até o nome está registrado em [`nome.md`](nome.md). Passou por "Pragmatic Dock", Mise, Pragma, KonMari, Danshari e por várias combinações com Sukkiri. Esse caminho ajudou a definir o propósito do app, que vai além do nome.
 
 ## Mise en place
 
@@ -100,6 +109,6 @@ Aplicado ao app:
 | *Tokimeki* (ときめき) | O "*spark joy*" original: aquilo que faz o coração vibrar |
 | *Komono* (小物) | Itens diversos, uma das categorias do KonMari |
 | *Seiton* (整頓) | "Pôr em ordem", o segundo S do 5S |
-| *Sukkiri* (すっきり) | A sensação depois de arrumar: limpo, leve, desobstruído, claro. Também se usa para a cabeça ("cabeça leve, clara") |
+| *Sukkiri* (すっきり) | A sensação depois de arrumar: limpo, leve, desobstruído, claro. Também se usa para a cabeça ("cabeça leve, clara"). Origem do nome do app |
 | *Kirei* (綺麗) | Ao mesmo tempo "limpo" e "bonito" |
 | *Yohaku* (余白) | Espaço em branco, a margem livre que deixa respirar |
