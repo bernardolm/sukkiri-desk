@@ -1,6 +1,6 @@
 # ADR-0006: O nome do app é Sukkiri Desk
 
-- Status: Aceita
+- Status: Aceita. O bundle identifier foi substituído pelo [ADR-0012](0012-bundle-identifier-loureiro-pro.md)
 - Data: 2026-10-09
 
 ## Contexto

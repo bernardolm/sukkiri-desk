@@ -8,7 +8,8 @@ Instruções para qualquer pessoa, sessão, agente ou modelo que trabalhe neste 
 
 - Nome do app: Sukkiri Desk.
 - Nome do repositório: `sukkiri-desk`.
-- Bundle identifier previsto: `dev.bernardolm.sukkiri-desk`.
+- Domínio usado nos identificadores: `loureiro.pro` (do Bernardo). Uma página do app pode vir a existir num subdomínio dele.
+- Bundle identifier: `pro.loureiro.sukkiri-desk`.
 
 Leia antes de propor qualquer coisa:
 

@@ -119,7 +119,7 @@ Aplicado ao app:
 
 Como o nome do app foi escolhido. O caminho foi mantido de propósito: ele ajudou a entender e definir o propósito do app, e não só o nome.
 
-**Decisão final: Sukkiri Desk.** O repositório se chamará `sukkiri-desk` (a pasta será renomeada pelo Bernardo). O bundle identifier previsto é `dev.bernardolm.sukkiri-desk`. A documentação foi atualizada para usar o nome.
+**Decisão final: Sukkiri Desk.** O repositório se chamará `sukkiri-desk` (a pasta será renomeada pelo Bernardo). O bundle identifier previsto era `dev.bernardolm.sukkiri-desk` (depois trocado por `pro.loureiro.sukkiri-desk`, ver ADR-0012). A documentação foi atualizada para usar o nome.
 
 ### Critérios
 
@@ -197,5 +197,5 @@ Nota: evitar "Kondo", "KonMari" e "Danshari" por extenso no nome, porque são ma
 
 ### Passos após a decisão
 - [x] Atualizar o `CLAUDE.md`, o `docs/visao.md` e o `docs/inspiracao.md` (hoje `docs/contexto.md`) com o nome.
-- [x] Registrar o bundle id previsto (`dev.bernardolm.sukkiri-desk`), porque ele afeta as permissões de Acessibilidade e Gravação de Tela.
+- [x] Registrar o bundle id previsto (`dev.bernardolm.sukkiri-desk`, depois trocado por `pro.loureiro.sukkiri-desk`, ver ADR-0012), porque ele afeta as permissões de Acessibilidade e Gravação de Tela.
 - [ ] Renomear a pasta e o repositório para `sukkiri-desk` (o Bernardo fará depois).
