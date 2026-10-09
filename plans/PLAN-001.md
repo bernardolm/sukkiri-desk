@@ -15,6 +15,25 @@ Gerar uma versão **compilada, instalável, utilizável e testável** do app.
 - [ ] **Instalar o Xcode completo** (pela App Store ou pelo site de desenvolvedores da Apple) e apontar as ferramentas para ele com `sudo xcode-select -s /Applications/Xcode.app`. Hoje a máquina só tem as Command Line Tools, e o `xcodebuild` não funciona sem o Xcode.
 - [ ] Criar a identidade de assinatura de desenvolvimento gratuita: no Xcode, entrar com um Apple ID em Settings > Accounts.
 
+## Ambiente de desenvolvimento
+
+- **O Xcode precisa estar instalado, mas não precisa ser o editor do dia a dia.** Ele fornece o SDK do macOS, o compilador, o `xcodebuild`, a assinatura e o depurador.
+- **Dia a dia:** VS Code com a extensão oficial do Swift (que usa o SourceKit-LSP para autocompletar e navegar no código), mais o Claude Code. O Claude escreve o código e roda `xcodebuild` e `swift test` pelo terminal.
+- **Xcode aberto só quando ajudar:** configurar a conta e a assinatura, ver os *previews* do SwiftUI, depurar a interface e medir desempenho com o Instruments.
+- **Instalação pelo terminal** (exige o `mas` do Homebrew e a App Store logada com o Apple ID; o `sudo` pede a senha):
+
+  ```bash
+  mas install 497799835 && \
+  sudo xcode-select -s /Applications/Xcode.app/Contents/Developer && \
+  sudo xcodebuild -license accept && \
+  xcodebuild -runFirstLaunch && \
+  code --install-extension swiftlang.swift-vscode && \
+  xcodebuild -version
+  ```
+
+  Em ordem: instala o Xcode (ID 497799835 na App Store), aponta as ferramentas de linha de comando para ele, aceita a licença, instala os componentes da primeira execução, instala a extensão do Swift no VS Code e mostra a versão instalada. Depois, abrir o Xcode uma vez e entrar com o Apple ID em Settings > Accounts para criar a identidade de assinatura.
+- O Xcode tem integração própria com o Claude e, em versões recentes, expõe ferramentas por MCP para agentes externos. Isso é opcional: o fluxo pelo terminal basta. Confirmar o que está disponível na versão instalada.
+
 ## Base técnica já decidida
 
 Decisões em [ADR-0010](../docs/adr/0010-stack-swift-swiftui-appkit.md) e [ADR-0011](../docs/adr/0011-projeto-xcode.md).
