@@ -1,0 +1,210 @@
+import AppKit
+import SwiftUI
+
+@MainActor
+final class DockPanelController {
+    private let panel: NSPanel
+    private let behavior: BarBehavior
+    private let configurationURL: URL
+    private let state: BarState
+    private var placement: BarPlacement
+    private var isShown = false
+    private var isAdjustingFrame = false
+    private var hideTask: Task<Void, Never>?
+    private var saveTask: Task<Void, Never>?
+    private var monitors: [Any] = []
+    private var moveObserver: NSObjectProtocol?
+
+    /// Duração curta: a animação só orienta o olhar.
+    private static let animationDuration = 0.12
+    private static let slideDistance: CGFloat = 12
+
+    init(configuration: DeskConfiguration, configurationURL: URL, runningApplications: RunningApplications) {
+        behavior = configuration.behavior
+        placement = configuration.placement
+        self.configurationURL = configurationURL
+        state = BarState(position: configuration.placement.position)
+        panel = NSPanel(
+            contentRect: .zero,
+            styleMask: [.nonactivatingPanel, .fullSizeContentView],
+            backing: .buffered,
+            defer: false
+        )
+        panel.contentView = NSHostingView(rootView: BarView(
+            configuration: configuration,
+            runningApplications: runningApplications,
+            state: state
+        ) { [weak self] in self?.updateFrame() })
+        panel.isFloatingPanel = behavior != .normal
+        panel.level = behavior == .normal ? .normal : .floating
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        panel.hidesOnDeactivate = false
+        panel.becomesKeyOnlyIfNeeded = true
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.isMovableByWindowBackground = true
+        panel.titleVisibility = .hidden
+        panel.titlebarAppearsTransparent = true
+        moveObserver = NotificationCenter.default.addObserver(forName: NSWindow.didMoveNotification, object: panel, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.panelDidMove() }
+        }
+
+        updateFrame()
+        if behavior == .autohide {
+            startMonitoringMouse()
+        } else {
+            isShown = true
+            panel.orderFrontRegardless()
+        }
+    }
+
+    // MARK: - Posição
+
+    private var screen: NSScreen? { NSScreen.screens.first }
+
+    private func updateFrame() {
+        guard let content = panel.contentView else { return }
+        let frame = targetFrame(for: content.fittingSize)
+        setFrame(isShown ? frame : hiddenFrame(for: frame))
+        panel.invalidateShadow()
+    }
+
+    private func setFrame(_ frame: NSRect, animated: Bool = false) {
+        isAdjustingFrame = true
+        if animated { panel.animator().setFrame(frame, display: true) } else { panel.setFrame(frame, display: true) }
+        isAdjustingFrame = false
+    }
+
+    private func targetFrame(for size: NSSize) -> NSRect {
+        let area = screen?.visibleFrame ?? .zero
+        let margin = placement.margin
+        func along(_ length: CGFloat, in total: CGFloat) -> CGFloat {
+            let start = placement.offset ?? (total - length) / 2
+            return min(max(0, start), max(0, total - length))
+        }
+        let origin: NSPoint = switch placement.position {
+        case .left: .init(x: area.minX + margin, y: area.maxY - along(size.height, in: area.height) - size.height)
+        case .right: .init(x: area.maxX - size.width - margin, y: area.maxY - along(size.height, in: area.height) - size.height)
+        case .top: .init(x: area.minX + along(size.width, in: area.width), y: area.maxY - size.height - margin)
+        case .bottom: .init(x: area.minX + along(size.width, in: area.width), y: area.minY + margin)
+        }
+        return NSRect(origin: origin, size: size)
+    }
+
+    private func hiddenFrame(for frame: NSRect) -> NSRect {
+        let distance = Self.slideDistance
+        return switch placement.position {
+        case .left: frame.offsetBy(dx: -distance, dy: 0)
+        case .right: frame.offsetBy(dx: distance, dy: 0)
+        case .top: frame.offsetBy(dx: 0, dy: distance)
+        case .bottom: frame.offsetBy(dx: 0, dy: -distance)
+        }
+    }
+
+    // MARK: - Arrastar e salvar
+
+    private func panelDidMove() {
+        guard !isAdjustingFrame, NSEvent.pressedMouseButtons & 1 != 0 else { return }
+        saveTask?.cancel()
+        saveTask = Task { [weak self] in
+            while NSEvent.pressedMouseButtons & 1 != 0 {
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+            guard !Task.isCancelled else { return }
+            self?.finishDrag()
+        }
+    }
+
+    /// Ao soltar, encosta a barra na borda mais próxima e grava a posição no YAML.
+    private func finishDrag() {
+        guard let area = screen?.visibleFrame else { return }
+        let frame = panel.frame
+        let distances: [(BarPosition, CGFloat)] = [
+            (.left, frame.minX - area.minX),
+            (.right, area.maxX - frame.maxX),
+            (.top, area.maxY - frame.maxY),
+            (.bottom, frame.minY - area.minY),
+        ]
+        let (position, distance) = distances.min { $0.1 < $1.1 }!
+        let offset = position == .left || position == .right ? area.maxY - frame.maxY : frame.minX - area.minX
+        placement = BarPlacement(position: position, margin: max(0, distance), offset: max(0, offset))
+        state.position = position
+        state.selectedGroupID = nil
+        updateFrame()
+        do { try ConfigurationLoader.save(placement, to: configurationURL) }
+        catch { NSLog("Não foi possível salvar a posição: %@", error.localizedDescription) }
+    }
+
+    // MARK: - Ocultação automática
+
+    private func startMonitoringMouse() {
+        let events: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged]
+        if let global = NSEvent.addGlobalMonitorForEvents(matching: events, handler: { [weak self] _ in
+            MainActor.assumeIsolated { self?.mouseMoved() }
+        }) { monitors.append(global) }
+        if let local = NSEvent.addLocalMonitorForEvents(matching: events, handler: { [weak self] event in
+            MainActor.assumeIsolated { self?.mouseMoved() }
+            return event
+        }) { monitors.append(local) }
+    }
+
+    private func mouseMoved() {
+        let location = NSEvent.mouseLocation
+        if isShown {
+            if panel.frame.insetBy(dx: -Self.slideDistance, dy: -Self.slideDistance).contains(location) || NSEvent.pressedMouseButtons & 1 != 0 && saveTask != nil {
+                hideTask?.cancel()
+                hideTask = nil
+            } else if hideTask == nil {
+                hideTask = Task { [weak self] in
+                    try? await Task.sleep(for: .milliseconds(350))
+                    guard !Task.isCancelled else { return }
+                    self?.hideTask = nil
+                    self?.hide()
+                }
+            }
+        } else if touchesEdge(location) {
+            show()
+        }
+    }
+
+    private func touchesEdge(_ location: NSPoint) -> Bool {
+        guard let frame = screen?.frame, frame.insetBy(dx: -1, dy: -1).contains(location) else { return false }
+        return switch placement.position {
+        case .left: location.x <= frame.minX + 1
+        case .right: location.x >= frame.maxX - 1
+        case .top: location.y >= frame.maxY - 1
+        case .bottom: location.y <= frame.minY + 1
+        }
+    }
+
+    private func show() {
+        guard !isShown, let content = panel.contentView else { return }
+        isShown = true
+        let frame = targetFrame(for: content.fittingSize)
+        setFrame(hiddenFrame(for: frame))
+        panel.alphaValue = 0
+        panel.orderFrontRegardless()
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = Self.animationDuration
+            setFrame(frame, animated: true)
+            panel.animator().alphaValue = 1
+        }
+    }
+
+    private func hide() {
+        guard isShown else { return }
+        isShown = false
+        state.selectedGroupID = nil
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = Self.animationDuration
+            setFrame(hiddenFrame(for: panel.frame), animated: true)
+            panel.animator().alphaValue = 0
+        } completionHandler: { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, !self.isShown else { return }
+                self.panel.orderOut(nil)
+            }
+        }
+    }
+}
