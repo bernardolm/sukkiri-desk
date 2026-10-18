@@ -67,7 +67,32 @@ Rascunho a validar, a partir das APIs listadas no `docs/visao.md`:
 
 ### 3. Build, assinatura e instalação
 - [ ] Comando de build reproduzível pelo terminal.
-- [ ] Assinatura com identidade fixa.
+- [x] Assinatura com identidade fixa. No início o build saía assinado ad hoc (`CODE_SIGNING_ALLOWED = NO`), e a permissão de Acessibilidade, usada para minimizar e restaurar janelas, se perdia a cada build. Entre a identidade gratuita do Xcode (Apple ID) e um certificado autoassinado local, o Bernardo escolheu o certificado autoassinado.
+  - Identidade: certificado "Sukkiri Desk Local Signing" (RSA 2048, 10 anos, uso `codeSigning`), com a chave privada só no keychain de login desta máquina. Não é confiável para o sistema (`CSSMERR_TP_NOT_TRUSTED`), o que não impede assinar nem a permissão de Acessibilidade.
+  - Projeto: `CODE_SIGNING_ALLOWED = YES`, `CODE_SIGN_STYLE = Manual`, `CODE_SIGN_IDENTITY = "Sukkiri Desk Local Signing"`. O requisito designado fica `identifier "pro.loureiro.sukkiri-desk" and certificate root = H"<hash do certificado>"`, estável entre builds.
+  - Em outra máquina, ou se o certificado se perder, recriar com o mesmo nome (a permissão de Acessibilidade precisa ser concedida de novo, porque o hash muda):
+
+    ```bash
+    cat > cert.cnf <<'CNF'
+    [req]
+    distinguished_name = dn
+    x509_extensions = ext
+    prompt = no
+    [dn]
+    CN = Sukkiri Desk Local Signing
+    O = loureiro.pro
+    [ext]
+    basicConstraints = critical,CA:false
+    keyUsage = critical,digitalSignature
+    extendedKeyUsage = critical,codeSigning
+    subjectKeyIdentifier = hash
+    CNF
+    /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 3650 -config cert.cnf
+    P=$(/usr/bin/openssl rand -hex 16)
+    /usr/bin/openssl pkcs12 -export -inkey key.pem -in cert.pem -name "Sukkiri Desk Local Signing" -out id.p12 -passout pass:$P
+    security import id.p12 -k ~/Library/Keychains/login.keychain-db -P $P -T /usr/bin/codesign
+    rm -f key.pem id.p12
+    ```
 - [ ] Instalação local (copiar para `/Applications` ou `~/Applications`).
 - [ ] Início junto com o login (se a especificação pedir).
 - [ ] Depois da validação do conceito, avaliar um script para esconder e restaurar o Dock nativo (comandos em `docs/visao.md`, "Limitações conhecidas"). Isso não integra a primeira versão de validação.
