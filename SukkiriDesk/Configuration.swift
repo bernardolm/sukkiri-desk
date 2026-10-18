@@ -1,0 +1,111 @@
+import Foundation
+
+enum ConfigurationError: LocalizedError {
+    case invalidLine(String)
+    case noGroups
+
+    var errorDescription: String? {
+        switch self {
+        case .invalidLine(let line): "Linha YAML não reconhecida: \(line)"
+        case .noGroups: "A configuração não contém grupos."
+        }
+    }
+}
+
+enum ConfigurationLoader {
+    static func applicationConfigurationURL() throws -> URL {
+        let directory = FileManager.default.homeDirectoryForCurrentUser.appending(path: ".sukkiri", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        return directory.appending(path: "config.yaml")
+    }
+
+    static func installDefaultConfigurationIfNeeded() throws -> URL {
+        let destination = try applicationConfigurationURL()
+        guard !FileManager.default.fileExists(atPath: destination.path()) else { return destination }
+        guard let source = Bundle.main.url(forResource: "config", withExtension: "yaml") else {
+            fatalError("config.yaml não foi incluído no app.")
+        }
+        try FileManager.default.copyItem(at: source, to: destination)
+        return destination
+    }
+
+    static func load(from url: URL) throws -> DeskConfiguration {
+        let source = try String(contentsOf: url, encoding: .utf8)
+        var placement = BarPlacement(position: .left, margin: 4, offset: nil)
+        var behavior: BarBehavior = .autohide
+        var groups: [AppGroup] = []
+        var groupID: String?
+        var groupName: String?
+        var groupIcon: String?
+        var apps: [DeskApp] = []
+        var appName: String?
+
+        func finishApp() {
+            if let appName, let bundleIdentifier = appName.split(separator: "|").last {
+                apps.append(DeskApp(name: String(appName.split(separator: "|").first ?? bundleIdentifier), bundleIdentifier: String(bundleIdentifier)))
+            }
+            appName = nil
+        }
+        func finishGroup() {
+            finishApp()
+            if let groupID, let groupName {
+                groups.append(AppGroup(id: groupID, name: groupName, icon: groupIcon ?? "square.grid.2x2", apps: apps))
+            }
+            groupID = nil; groupName = nil; groupIcon = nil; apps = []
+        }
+
+        for raw in source.split(whereSeparator: \.isNewline) {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            guard !line.isEmpty, !line.hasPrefix("#") else { continue }
+            if line.hasPrefix("position:") {
+                placement.position = BarPosition(rawValue: value(after: "position:", in: line)) ?? .left
+            } else if line.hasPrefix("margin:") {
+                placement.margin = max(0, Double(value(after: "margin:", in: line)) ?? 4)
+            } else if line.hasPrefix("offset:") {
+                placement.offset = Double(value(after: "offset:", in: line))
+            } else if line.hasPrefix("behavior:") {
+                behavior = BarBehavior(rawValue: value(after: "behavior:", in: line)) ?? .autohide
+            } else if line.hasPrefix("- id:") {
+                finishGroup(); groupID = value(after: "- id:", in: line)
+            } else if line.hasPrefix("name:") && groupID != nil && appName == nil {
+                groupName = value(after: "name:", in: line)
+            } else if line.hasPrefix("icon:") && groupID != nil && appName == nil {
+                groupIcon = value(after: "icon:", in: line)
+            } else if line.hasPrefix("- app:") {
+                finishApp(); appName = value(after: "- app:", in: line)
+            } else if line.hasPrefix("bundle:") && appName != nil {
+                appName = "\(appName!)|\(value(after: "bundle:", in: line))"
+            } else if line == "groups:" || line == "apps:" {
+                continue
+            } else { throw ConfigurationError.invalidLine(line) }
+        }
+        finishGroup()
+        guard !groups.isEmpty else { throw ConfigurationError.noGroups }
+        return DeskConfiguration(placement: placement, behavior: behavior, groups: groups)
+    }
+
+    /// Grava a posição da barra no YAML, trocando só as chaves de topo e preservando o resto do arquivo.
+    static func save(_ placement: BarPlacement, to url: URL) throws {
+        var values: [(key: String, value: String)] = [
+            ("position", placement.position.rawValue),
+            ("margin", format(placement.margin)),
+        ]
+        if let offset = placement.offset { values.append(("offset", format(offset))) }
+
+        var lines = try String(contentsOf: url, encoding: .utf8).components(separatedBy: "\n")
+        for (key, value) in values {
+            if let index = lines.firstIndex(where: { $0.hasPrefix("\(key):") }) {
+                lines[index] = "\(key): \(value)"
+            } else {
+                lines.insert("\(key): \(value)", at: lines.firstIndex(of: "groups:") ?? 0)
+            }
+        }
+        try lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
+    }
+
+    private static func format(_ number: Double) -> String { String(Int(number.rounded())) }
+
+    private static func value(after prefix: String, in line: String) -> String {
+        line.dropFirst(prefix.count).trimmingCharacters(in: .whitespaces).trimmingCharacters(in: CharacterSet(charactersIn: "\"'"))
+    }
+}
