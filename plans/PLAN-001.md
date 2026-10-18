@@ -2,7 +2,7 @@
 
 Plano para construir a primeira versão do Sukkiri Desk: engenharia e arquitetura do app para macOS em Swift.
 
-Contexto do produto e decisões ficam em [`docs/visao.md`](../docs/visao.md), [`docs/contexto.md`](../docs/contexto.md) e [`docs/adr/`](../docs/adr/). Este arquivo trata só de como construir o app.
+Contexto do produto, hipóteses e sugestões ficam em [`docs/visao.md`](../docs/visao.md) e [`docs/contexto.md`](../docs/contexto.md). Este arquivo trata só de como construir o app quando a especificação estiver pronta.
 
 ## Objetivo
 
@@ -10,7 +10,7 @@ Gerar uma versão **compilada, instalável, utilizável e testável** do app.
 
 ## Pré-requisitos
 
-- [ ] Especificação suficiente em `docs/especificacao.md` (respostas à seção "Em aberto" do `docs/visao.md`). Nenhum código do app é escrito antes disso ([ADR-0009](../docs/adr/0009-especificacao-antes-do-codigo.md)).
+- [ ] Especificação suficiente em `docs/especificacao.md` (respostas à seção "Em aberto" do `docs/visao.md`). Nenhum código do app é escrito antes disso.
 - [ ] Escopo funcional desta primeira versão fechado na especificação (provavelmente o núcleo descrito em "V1: núcleo" no `docs/visao.md`).
 - [ ] **Instalar o Xcode completo** (pela App Store ou pelo site de desenvolvedores da Apple) e apontar as ferramentas para ele com `sudo xcode-select -s /Applications/Xcode.app`. Hoje a máquina só tem as Command Line Tools, e o `xcodebuild` não funciona sem o Xcode.
 - [ ] Criar a identidade de assinatura de desenvolvimento gratuita: no Xcode, entrar com um Apple ID em Settings > Accounts.
@@ -34,11 +34,9 @@ Gerar uma versão **compilada, instalável, utilizável e testável** do app.
   Em ordem: instala o Xcode (ID 497799835 na App Store), aponta as ferramentas de linha de comando para ele, aceita a licença, instala os componentes da primeira execução, instala a extensão do Swift no VS Code e mostra a versão instalada. Depois, abrir o Xcode uma vez e entrar com o Apple ID em Settings > Accounts para criar a identidade de assinatura.
 - O Xcode tem integração própria com o Claude e, em versões recentes, expõe ferramentas por MCP para agentes externos. Isso é opcional: o fluxo pelo terminal basta. Confirmar o que está disponível na versão instalada.
 
-## Base técnica já decidida
+## Base técnica sugerida, a validar
 
-Decisões em [ADR-0010](../docs/adr/0010-stack-swift-swiftui-appkit.md) e [ADR-0011](../docs/adr/0011-projeto-xcode.md).
-
-| Item | Decisão | O que é |
+| Item | Sugestão | O que é |
 |---|---|---|
 | Linguagem | Swift 6 (modo de linguagem Swift 6) | Linguagem da Apple, compilada, com tipagem forte. O modo Swift 6 checa em tempo de compilação os erros de concorrência (acesso simultâneo a dados entre *threads*) |
 | Interface | SwiftUI para as telas, AppKit para janelas e painéis | **SwiftUI** é o framework declarativo e moderno de UI (parecido com React: a tela é função do estado). **AppKit** é o framework antigo e imperativo do macOS. Ele dá controle fino sobre janelas, o que o SwiftUI não oferece |
@@ -49,11 +47,11 @@ Decisões em [ADR-0010](../docs/adr/0010-stack-swift-swiftui-appkit.md) e [ADR-0
 | Bundle identifier | `pro.loureiro.sukkiri-desk` | Identificador único do app no sistema, em notação de domínio invertido. O macOS usa esse identificador para guardar preferências e permissões. Não deve mudar depois da primeira instalação |
 | Permissões | Acessibilidade. Gravação de Tela só se houver miniaturas | São autorizações que o usuário concede em Ajustes do Sistema > Privacidade e Segurança. **Acessibilidade** permite ler e controlar a interface de outros apps (listar e focar janelas). **Gravação de Tela** permite capturar a imagem de janelas (miniaturas) |
 | Versão mínima do macOS | macOS 27 | A versão mais recente, por ser um app pessoal e para ter acesso às APIs mais novas |
-| Versão do app | Tag do git + `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` | Ver [ADR-0004](../docs/adr/0004-versao-por-git-tag.md) |
+| Versão do app | Tag do git + `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` | Proposta para quando houver releases |
 
 ## Engenharia e arquitetura
 
-### 1. Estrutura do projeto (decidida)
+### 1. Estrutura do projeto (proposta)
 - Projeto Xcode (`.xcodeproj`) para o app, com pastas sincronizadas (*buildable folders*).
 - Pacote Swift local (SwiftPM) para o núcleo sem interface, testado com `swift test`.
 - Build, testes e assinatura pelo terminal com `xcodebuild`.
