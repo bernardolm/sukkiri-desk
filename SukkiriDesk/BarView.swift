@@ -192,7 +192,6 @@ private struct GroupRailView: View {
             }
             .buttonStyle(.borderless)
             .background(isSelected ? Color.accentColor.opacity(0.22) : .clear, in: RoundedRectangle(cornerRadius: 5))
-            .background(HoverTracker(text: group.name, inStrip: false))
             .onGeometryChange(for: CGFloat.self) { proxy in
                 let frame = proxy.frame(in: .named("rail"))
                 return isVertical ? frame.midY : frame.midX
@@ -226,9 +225,12 @@ private struct GroupRailView: View {
         } isTargeted: { isDropTarget = $0 }
     }
 
-    private var symbol: String {
-        NSImage(systemSymbolName: group.icon, accessibilityDescription: nil) == nil ? "square.grid.2x2" : group.icon
-    }
+    private var symbol: String { group.symbol }
+}
+
+extension AppGroup {
+    /// O SF Symbol do YAML, ou um genérico se o nome não existir.
+    var symbol: String { NSImage(systemSymbolName: icon, accessibilityDescription: nil) == nil ? "square.grid.2x2" : icon }
 }
 
 extension GroupColor {
@@ -264,6 +266,18 @@ private struct ClosedAppsView: View {
         let running = group.apps.filter(runningApplications.isRunning)
         let closed = group.apps.filter { !runningApplications.isRunning($0) }
         let layout = isVertical ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        // O nome do grupo fica no topo da faixa, em vez de um rótulo flutuante, que cairia em cima dela.
+        VStack(alignment: .leading, spacing: 6) {
+            Label(group.name, systemImage: group.symbol)
+                .font(.headline)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 6)
+                .padding(.top, 2)
+            apps(running: running, closed: closed, layout: layout)
+        }
+    }
+
+    @ViewBuilder private func apps(running: [DeskApp], closed: [DeskApp], layout: AnyLayout) -> some View {
         layout {
             if !running.isEmpty {
                 layout {
