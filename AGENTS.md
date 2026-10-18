@@ -46,6 +46,7 @@ Fase de especificação. Ainda não há código. O próximo passo é responder �
 - Investigar a necessidade de deixar o app sem sandbox para usar as APIs de Acessibilidade.
 - Avaliar `LSUIElement = true` para que o app não apareça no Dock nem no Cmd+Tab.
 - Preferir build e testes pelo terminal quando fizer sentido (`xcodebuild` e `swift test`).
+- Toda a UI deve usar componentes, design system, estilo e padrões visuais nativos do macOS. Qualquer exceção exige pedido expresso do Bernardo antes de ser implementada.
 
 ## Como trabalhar neste projeto
 

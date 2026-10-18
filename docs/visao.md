@@ -48,6 +48,7 @@ Já testei outros apps de dock e várias configurações. Nenhum chegou ao que e
 - **Janelas em primeiro lugar.** Chegar à janela certa importa mais que abrir o app.
 - **Configuração simples.** No início, um arquivo de configuração (JSON ou YAML) em vez de tela de preferências.
 - **Leve e nativo.** Binário compilado, baixo consumo de memória e CPU.
+- **UI nativa do macOS.** Usar componentes, design system, estilo e padrões visuais nativos do macOS. Qualquer desvio deve ser pedido expressamente antes de ser adotado.
 - **Integração antes de reimplementação.** Preferir coordenar ferramentas existentes que já resolvam bem uma necessidade, em vez de duplicar suas funcionalidades no Sukkiri Desk.
 
 ## Hipóteses técnicas a validar
@@ -81,7 +82,7 @@ Ponto de atenção a confirmar: o macOS associa essas permissões à assinatura 
 
 ## Limitações conhecidas
 
-1. **O Dock nativo não pode ser eliminado.** O mesmo processo controla Mission Control, Spaces, Cmd+Tab e tela cheia. A estratégia é escondê-lo e manter o novo app no lugar:
+1. **O Dock nativo não pode ser eliminado.** O mesmo processo controla Mission Control, Spaces, Cmd+Tab e tela cheia. Durante a validação do conceito, ele permanece visível e o Sukkiri Desk convive com ele em outra posição. Depois da validação, esconder o Dock e usar o Sukkiri Desk no lugar dele pode ser avaliado:
    ```sh
    defaults write com.apple.dock autohide -bool true
    defaults write com.apple.dock autohide-delay -float 1000
@@ -97,10 +98,14 @@ Ponto de atenção a confirmar: o macOS associa essas permissões à assinatura 
 3. **Spaces e desktops** só são bem controlados com APIs privadas da Apple, que podem quebrar a cada atualização do macOS. Fica fora do escopo inicial.
 4. **Janelas em outros Spaces** podem não aparecer pela API de Acessibilidade, que tende a enxergar só o Space atual (além das minimizadas). É preciso testar e decidir como tratar.
 
+## Convivência com o Dock nativo durante a validação
+
+Enquanto o conceito estiver em validação, o Sukkiri Desk deve conviver com o Dock nativo, sem tentar substituí-lo. Para evitar sobreposição, a barra deve ter posição configurável. O padrão inicial sugerido é o limite esquerdo da tela; outras posições só devem ser usadas quando configuradas pelo usuário.
+
 ## Fases
 
 ### V1: núcleo proposto
-- Barra fixa na tela, com transições rápidas (sem ampliação, pulos ou efeitos lentos).
+- Barra fixa na tela, com transições rápidas (sem ampliação, pulos ou efeitos lentos), configurável e posicionada por padrão no limite esquerdo da tela.
 - Apps fixados e apps abertos, organizados em grupos definidos por mim.
 - Indicação de quais apps estão abertos.
 - Clique abre o app ou traz o app para frente.
@@ -131,7 +136,6 @@ O app poderá futuramente integrar-se a devices USB como mini keyboards e keypad
 
 ## Em aberto (a definir na especificação)
 
-- Posição da barra: embaixo, lateral ou topo? Ocupa a largura toda ou só o necessário?
 - Quais grupos e quais apps em cada um?
 - Apps abertos que não estão em nenhum grupo: onde aparecem?
 - Lista de janelas: abre com clique, com hover ou com os dois?

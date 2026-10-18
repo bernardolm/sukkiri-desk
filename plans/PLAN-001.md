@@ -39,7 +39,7 @@ Gerar uma versão **compilada, instalável, utilizável e testável** do app.
 | Item | Sugestão | O que é |
 |---|---|---|
 | Linguagem | Swift 6 (modo de linguagem Swift 6) | Linguagem da Apple, compilada, com tipagem forte. O modo Swift 6 checa em tempo de compilação os erros de concorrência (acesso simultâneo a dados entre *threads*) |
-| Interface | SwiftUI para as telas, AppKit para janelas e painéis | **SwiftUI** é o framework declarativo e moderno de UI (parecido com React: a tela é função do estado). **AppKit** é o framework antigo e imperativo do macOS. Ele dá controle fino sobre janelas, o que o SwiftUI não oferece |
+| Interface | SwiftUI para as telas e AppKit para janelas e painéis, com componentes e padrões visuais nativos do macOS | **SwiftUI** é o framework declarativo e moderno de UI (parecido com React: a tela é função do estado). **AppKit** é o framework antigo e imperativo do macOS. Ele dá controle fino sobre janelas, o que o SwiftUI não oferece. Qualquer desvio da UI nativa exige pedido expresso do Bernardo |
 | Barra | `NSPanel` não ativável, em nível flutuante | `NSPanel` é um tipo de janela do AppKit pensado para painéis auxiliares (como paletas de ferramentas). Configurado como "não ativável", ele recebe cliques sem tirar o foco do app em uso. O nível flutuante o mantém por cima das janelas comuns |
 | Ciclo de vida | `LSUIElement = true` | Chave do `Info.plist` (o arquivo de metadados do app) que transforma o app em "agente": ele roda sem ícone no Dock e sem aparecer no Cmd+Tab, como os apps de barra de menu |
 | Sandbox | Desligado | O App Sandbox é o isolamento de segurança do macOS: limita o que o app acessa (arquivos, rede, outros apps). É obrigatório na App Store. Com ele ativo, as APIs de Acessibilidade não podem controlar janelas de outros apps, então ele fica desligado |
@@ -59,23 +59,24 @@ Gerar uma versão **compilada, instalável, utilizável e testável** do app.
 
 ### 2. Módulos
 Rascunho a validar, a partir das APIs listadas no `docs/visao.md`:
-- [ ] **Configuração**: lê o arquivo de configuração (JSON ou YAML, a decidir), com grupos e apps fixados.
+- [ ] **Configuração**: lê o arquivo de configuração (JSON ou YAML, a decidir), com grupos, apps fixados e posição da barra. O padrão inicial é o limite esquerdo da tela.
 - [ ] **Apps em execução**: observa o `NSWorkspace` (abertura, fechamento, ativação).
 - [ ] **Janelas**: lista e foca janelas via Acessibilidade (`AXUIElement`, `AXRaise`) e `CGWindowListCopyWindowInfo`. Entra nesta primeira versão só se a especificação incluir a lista de janelas.
 - [ ] **Permissões**: verifica e solicita Acessibilidade, com mensagem clara ao usuário.
-- [ ] **Interface**: o painel da barra (AppKit) e as views (SwiftUI).
+- [ ] **Interface**: o painel da barra (AppKit) e as views (SwiftUI), usando componentes e padrões visuais nativos do macOS. A barra deve coexistir com o Dock nativo durante a validação do conceito e iniciar, por padrão, no limite esquerdo da tela. Não criar ou adotar uma linguagem visual diferente sem pedido expresso do Bernardo.
 
 ### 3. Build, assinatura e instalação
 - [ ] Comando de build reproduzível pelo terminal.
 - [ ] Assinatura com identidade fixa.
 - [ ] Instalação local (copiar para `/Applications` ou `~/Applications`).
 - [ ] Início junto com o login (se a especificação pedir).
-- [ ] Script para esconder e restaurar o Dock nativo (comandos em `docs/visao.md`, "Limitações conhecidas").
+- [ ] Depois da validação do conceito, avaliar um script para esconder e restaurar o Dock nativo (comandos em `docs/visao.md`, "Limitações conhecidas"). Isso não integra a primeira versão de validação.
 
 ### 4. Testes
 - [ ] Testes unitários do núcleo (configuração, agrupamento, regras de exibição) com `swift test`.
 - [ ] Abstrair o `NSWorkspace` e a Acessibilidade atrás de protocolos, para testar sem o sistema real.
-- [ ] Roteiro de teste manual para o que depende do sistema (permissões, foco de janelas, vários monitores).
+- [ ] Roteiro de teste manual para o que depende do sistema (permissões, foco de janelas, vários monitores, coexistência com o Dock nativo e posição configurável da barra).
+- [ ] Roteiro de inspeção visual para confirmar o uso dos componentes e padrões nativos do macOS; toda exceção deve apontar para o pedido expresso que a autorizou.
 
 ### 5. Marcos
 A definir depois da especificação.
