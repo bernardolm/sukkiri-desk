@@ -4,8 +4,6 @@ import AppKit
 final class RunningApplications: ObservableObject {
     /// Todos os processos com bundle identifier, inclusive apps de barra de menu.
     @Published private(set) var bundleIdentifiers = Set<String>()
-    /// Só os apps comuns (que aparecem no Dock), na ordem em que foram abertos.
-    @Published private(set) var regularApplications: [DeskApp] = []
     private var observers: [NSObjectProtocol] = []
 
     init() {
@@ -27,25 +25,21 @@ final class RunningApplications: ObservableObject {
         return NSWorkspace.shared.icon(forFile: url.path)
     }
 
+    /// Abre o app ou, se já estiver aberto, traz para frente como o Dock: pelo Launch Services, que ativa mesmo partindo de um painel não ativável e reabre uma janela se o app estiver sem nenhuma.
     func openOrActivate(_ app: DeskApp) {
-        if let running = NSRunningApplication.runningApplications(withBundleIdentifier: app.bundleIdentifier).first {
-            running.activate(options: [.activateAllWindows])
-            return
-        }
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: app.bundleIdentifier) else { return }
-        NSWorkspace.shared.openApplication(at: url, configuration: .init()) { _, error in
-            if let error { NSLog("Não foi possível abrir %@: %@", app.name, error.localizedDescription) }
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = true
+        NSWorkspace.shared.openApplication(at: url, configuration: configuration) { running, error in
+            if let error {
+                NSLog("Não foi possível abrir %@: %@", app.name, error.localizedDescription)
+                return
+            }
+            running?.activate(options: [.activateAllWindows])
         }
     }
 
     private func refresh() {
-        let running = NSWorkspace.shared.runningApplications.filter { !$0.isTerminated }
-        bundleIdentifiers = Set(running.compactMap(\.bundleIdentifier))
-        regularApplications = running.compactMap { application in
-            guard application.activationPolicy == .regular,
-                  let identifier = application.bundleIdentifier,
-                  identifier != Bundle.main.bundleIdentifier else { return nil }
-            return DeskApp(name: application.localizedName ?? identifier, bundleIdentifier: identifier)
-        }
+        bundleIdentifiers = Set(NSWorkspace.shared.runningApplications.filter { !$0.isTerminated }.compactMap(\.bundleIdentifier))
     }
 }

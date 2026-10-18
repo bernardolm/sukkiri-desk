@@ -50,6 +50,7 @@ final class DockPanelController {
             MainActor.assumeIsolated { self?.panelDidMove() }
         }
 
+        HoverLabel.shared.position = placement.position
         updateFrame()
         if behavior == .autohide {
             startMonitoringMouse()
@@ -106,6 +107,7 @@ final class DockPanelController {
 
     private func panelDidMove() {
         guard !isAdjustingFrame, NSEvent.pressedMouseButtons & 1 != 0 else { return }
+        HoverLabel.shared.hide()
         saveTask?.cancel()
         saveTask = Task { [weak self] in
             while NSEvent.pressedMouseButtons & 1 != 0 {
@@ -130,6 +132,7 @@ final class DockPanelController {
         let offset = position == .left || position == .right ? area.maxY - frame.maxY : frame.minX - area.minX
         placement = BarPlacement(position: position, margin: max(0, distance), offset: max(0, offset))
         state.position = position
+        HoverLabel.shared.position = position
         state.selectedGroupID = nil
         updateFrame()
         do { try ConfigurationLoader.save(placement, to: configurationURL) }
@@ -195,6 +198,7 @@ final class DockPanelController {
     private func hide() {
         guard isShown else { return }
         isShown = false
+        HoverLabel.shared.hide()
         state.selectedGroupID = nil
         NSAnimationContext.runAnimationGroup { context in
             context.duration = Self.animationDuration

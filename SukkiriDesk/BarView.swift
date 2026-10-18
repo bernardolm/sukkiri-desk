@@ -20,12 +20,8 @@ struct BarView: View {
 
     private var isVertical: Bool { state.position == .left || state.position == .right }
 
-    private var groups: [AppGroup] {
-        let configured = Set(configuration.groups.flatMap(\.apps).map(\.bundleIdentifier))
-        let ungrouped = runningApplications.regularApplications.filter { !configured.contains($0.bundleIdentifier) }
-        guard !ungrouped.isEmpty else { return configuration.groups }
-        return configuration.groups + [AppGroup(id: "em-execucao", name: "Em execução", icon: "ellipsis.circle", apps: ungrouped)]
-    }
+    /// Só os apps do YAML aparecem; grupos sem apps ficam fora do trilho.
+    private var groups: [AppGroup] { configuration.groups.filter { !$0.apps.isEmpty } }
 
     var body: some View {
         GlassEffectContainer(spacing: 6) {
@@ -45,7 +41,7 @@ struct BarView: View {
 
     /// Trilho com os ícones dos grupos e, abaixo de cada um, os apps abertos do grupo.
     private var rail: some View {
-        stack(spacing: 4, crossAlignment: .center, along: true) {
+        stack(spacing: 10, crossAlignment: .center, along: true) {
             ForEach(groups) { group in
                 GroupRailView(group: group, isSelected: state.selectedGroupID == group.id, isVertical: isVertical, runningApplications: runningApplications) {
                     state.selectedGroupID = state.selectedGroupID == group.id ? nil : group.id
@@ -99,6 +95,7 @@ private struct GroupRailView: View {
 
     var body: some View {
         let layout = isVertical ? AnyLayout(VStackLayout(spacing: 2)) : AnyLayout(HStackLayout(spacing: 2))
+        let running = group.apps.filter(runningApplications.isRunning)
         layout {
             Button(action: select) {
                 Image(systemName: symbol)
@@ -108,15 +105,20 @@ private struct GroupRailView: View {
             }
             .buttonStyle(.borderless)
             .background(isSelected ? Color.accentColor.opacity(0.22) : .clear, in: RoundedRectangle(cornerRadius: 8))
-            .help(group.name)
+            .background(HoverTracker(text: group.name, inStrip: false))
             .onGeometryChange(for: CGFloat.self) { proxy in
                 let frame = proxy.frame(in: .named("rail"))
                 return isVertical ? frame.midY : frame.midX
             } action: { onCenterChange($0) }
 
-            ForEach(group.apps.filter(runningApplications.isRunning)) { app in
-                AppIconButton(app: app, groupName: group.name, runningApplications: runningApplications)
+            ForEach(running) { app in
+                AppIconButton(app: app, inStrip: false, runningApplications: runningApplications)
             }
+        }
+        // Fundo comum ao ícone do grupo e aos seus apps abertos, para deixar claro a qual grupo cada app pertence.
+        .padding(running.isEmpty ? 0 : 3)
+        .background {
+            if !running.isEmpty { RoundedRectangle(cornerRadius: 10).fill(.quaternary) }
         }
     }
 
@@ -142,7 +144,7 @@ private struct ClosedAppsView: View {
         } else {
             layout {
                 ForEach(closed) { app in
-                    AppIconButton(app: app, groupName: group.name, runningApplications: runningApplications)
+                    AppIconButton(app: app, inStrip: true, runningApplications: runningApplications)
                 }
             }
         }
@@ -151,7 +153,7 @@ private struct ClosedAppsView: View {
 
 private struct AppIconButton: View {
     let app: DeskApp
-    let groupName: String
+    let inStrip: Bool
     @ObservedObject var runningApplications: RunningApplications
 
     var body: some View {
@@ -162,6 +164,106 @@ private struct AppIconButton: View {
         }
         .buttonStyle(.borderless)
         .disabled(NSWorkspace.shared.urlForApplication(withBundleIdentifier: app.bundleIdentifier) == nil)
-        .help("\(app.name) — \(groupName)")
+        .background(HoverTracker(text: app.name, inStrip: inStrip))
+    }
+}
+
+// MARK: - Rótulo ao passar o mouse
+
+/// O tooltip padrão (`.help`) não aparece enquanto outro app está ativo, e a barra nunca fica ativa. Por isso o rótulo é uma janela própria, acionada por uma área de rastreamento que funciona sempre.
+@MainActor
+final class HoverLabel {
+    static let shared = HoverLabel()
+    var position: BarPosition = .left
+    private let panel: NSPanel
+    private let host = NSHostingView(rootView: HoverLabelView(text: ""))
+
+    private init() {
+        panel = NSPanel(contentRect: .zero, styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: true)
+        panel.contentView = host
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.ignoresMouseEvents = true
+        panel.level = .statusBar
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+    }
+
+    /// Itens do trilho ganham o rótulo do lado oposto à borda; itens da faixa, acima (faixa horizontal) ou à direita (faixa vertical).
+    func show(_ text: String, for anchor: NSRect, inStrip: Bool) {
+        host.rootView = HoverLabelView(text: text)
+        let size = host.fittingSize
+        let gap: CGFloat = 6
+        let side: BarPosition = if inStrip {
+            position == .left || position == .right ? .top : .right
+        } else {
+            switch position { case .left: .right; case .right: .left; case .top: .bottom; case .bottom: .top }
+        }
+        let origin: NSPoint = switch side {
+        case .right: .init(x: anchor.maxX + gap, y: anchor.midY - size.height / 2)
+        case .left: .init(x: anchor.minX - gap - size.width, y: anchor.midY - size.height / 2)
+        case .top: .init(x: anchor.midX - size.width / 2, y: anchor.maxY + gap)
+        case .bottom: .init(x: anchor.midX - size.width / 2, y: anchor.minY - gap - size.height)
+        }
+        panel.setFrame(NSRect(origin: origin, size: size), display: true)
+        panel.orderFrontRegardless()
+    }
+
+    func hide() { panel.orderOut(nil) }
+}
+
+private struct HoverLabelView: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.callout)
+            .lineLimit(1)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .glassEffect(.regular, in: .capsule)
+            .fixedSize()
+    }
+}
+
+private struct HoverTracker: NSViewRepresentable {
+    let text: String
+    let inStrip: Bool
+
+    func makeNSView(context: Context) -> TrackingView { TrackingView() }
+
+    func updateNSView(_ view: TrackingView, context: Context) {
+        view.text = text
+        view.inStrip = inStrip
+    }
+
+    static func dismantleNSView(_ view: TrackingView, coordinator: ()) {
+        if view.isHovered { HoverLabel.shared.hide() }
+    }
+}
+
+private final class TrackingView: NSView {
+    var text = ""
+    var inStrip = false
+    private(set) var isHovered = false
+
+    /// Não intercepta cliques: só observa a entrada e a saída do mouse.
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        guard let window else { return }
+        isHovered = true
+        HoverLabel.shared.show(text, for: window.convertToScreen(convert(bounds, to: nil)), inStrip: inStrip)
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        isHovered = false
+        HoverLabel.shared.hide()
     }
 }
