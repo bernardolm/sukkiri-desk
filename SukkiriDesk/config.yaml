@@ -7,141 +7,92 @@ position: left
 margin: 4
 # behavior: autohide (aparece ao encostar o mouse na borda), floating (sempre por cima) ou normal (atrás das janelas).
 behavior: autohide
-# Em cada grupo, icon é o nome de um SF Symbol; o nome do grupo e dos apps aparece no tooltip.
+# Em cada grupo, icon é o nome de um SF Symbol; o nome do grupo e dos apps aparece ao passar o mouse.
+# Em apps, cada item é o bundle identifier do app; o nome vem do próprio app instalado (o mesmo do Finder).
 groups:
   - id: dev
     name: Dev
     icon: hammer
     apps:
-      - app: Visual Studio Code
-        bundle: com.microsoft.VSCode
-      - app: Zed
-        bundle: dev.zed.Zed
-      - app: Sublime Text
-        bundle: com.sublimetext.4
-      - app: Docker Desktop
-        bundle: com.electron.dockerdesktop
-      - app: GitHub Desktop
-        bundle: com.github.GitHubClient
-      - app: Linear
-        bundle: com.linear
-  - id: ia
-    name: IA
-    icon: brain
+      - com.microsoft.VSCode
+      - com.github.GitHubClient
+  - id: work
+    name: Work
+    icon: briefcase
     apps:
-      - app: ChatGPT
-        bundle: com.openai.codex
-      - app: Claude
-        bundle: com.anthropic.claudefordesktop
-      - app: OpenCode
-        bundle: ai.opencode.desktop
-      - app: Agent Orchestrator
-        bundle: dev.agent-orchestrator.desktop
-      - app: Perplexity
-        bundle: ai.perplexity.macv3
-      - app: Qwen
-        bundle: com.qwen.chat
-      - app: Gemini
-        bundle: com.google.GeminiMacOS
-      - app: Chatbox
-        bundle: xyz.chatboxapp.app
-      - app: Jan
-        bundle: jan.ai.app
-      - app: Ollama
-        bundle: com.electron.ollama
+      - com.linear
+      - com.google.Chrome.app.fpiimmphfcbnngcbgogdfajmglibclea
   - id: db
     name: DB
     icon: cylinder.split.1x2
     apps:
-      - app: Redis Insight
-        bundle: org.RedisLabs.RedisInsight-V2
-      - app: DBeaver
-        bundle: org.jkiss.dbeaver.core.product
-      - app: Beekeeper Studio
-        bundle: io.beekeeperstudio.desktop
-      - app: DataGrip
-        bundle: com.jetbrains.datagrip
-      - app: DbGate Premium
-        bundle: org.dbgate.premium
-      - app: heidisql
-        bundle: com.heidisql.heidisql
-      - app: SaturnSQL
-        bundle: com.saturnsql.desktop
-      - app: pgAdmin 4
-        bundle: org.pgadmin.pgadmin4
-      - app: Postico 2
-        bundle: at.eggerapps.Postico
-      - app: tabularis
-        bundle: tabularis
-      - app: TablePlus
-        bundle: com.tinyapp.TablePlus
-      - app: TablePro
-        bundle: com.TablePro
-  - id: music
-    name: Música
-    icon: music.note
-    apps:
-      - app: Spotify
-        bundle: com.spotify.client
-      - app: Studio
-        bundle: com.fender.studio
-  - id: internet
-    name: Internet
-    icon: globe
-    apps:
-      - app: Google Chrome
-        bundle: com.google.Chrome
-      - app: Google Chat
-        bundle: com.google.Chrome.app.pommaclcbfghclhalboakcipcmmndhcj
-      - app: Cloudflare WARP
-        bundle: com.cloudflare.1dot1dot1dot1.macos
-      - app: 1Password
-        bundle: com.1password.1password
+      - org.jkiss.dbeaver.core.product
+      - org.RedisLabs.RedisInsight-V2
+      - com.jetbrains.datagrip
+      - org.dbgate.premium
+      - tabularis
+      - com.tinyapp.TablePlus
+      - com.heidisql.heidisql
+      - io.beekeeperstudio.desktop
+      - com.saturnsql.desktop
+      - org.pgadmin.pgadmin4
+      - com.TablePro
   - id: cli
     name: CLI
     icon: terminal
     apps:
-      - app: WezTerm
-        bundle: com.github.wez.wezterm
-      - app: Ghostty
-        bundle: com.mitchellh.ghostty
-      - app: kitty
-        bundle: net.kovidgoyal.kitty
-      - app: cmux
-        bundle: com.cmuxterm.app
-      - app: yaw
-        bundle: com.electron.yaw
-  - id: organizacao
-    name: Organização
-    icon: tray.full
+      - com.github.wez.wezterm
+      - com.apple.Terminal
+      - com.googlecode.iterm2
+      - com.cmuxterm.app
+      - com.mitchellh.ghostty
+      - net.kovidgoyal.kitty
+      - com.electron.yaw
+  - id: internet
+    name: Internet
+    icon: globe
     apps:
-      - app: WhatsApp
-        bundle: net.whatsapp.WhatsApp
-      - app: Notion
-        bundle: notion.id
-      - app: Obsidian
-        bundle: md.obsidian
-      - app: SiYuan
-        bundle: org.b3log.siyuan
-  - id: criacao
-    name: Criação
-    icon: paintpalette
+      - com.google.Chrome
+      - com.google.Chrome.app.pommaclcbfghclhalboakcipcmmndhcj
+      - net.whatsapp.WhatsApp
+      - com.cloudflare.1dot1dot1dot1.macos
+  - id: agent
+    name: Agent
+    icon: sparkles
     apps:
-      - app: Krita
-        bundle: org.krita
-  - id: sistema
-    name: Sistema
-    icon: gearshape
+      - com.anthropic.claudefordesktop
+      - com.openai.codex
+      - ai.opencode.desktop
+      - com.qwen.chat
+      - ai.perplexity.macv3
+      - dev.zed.Zed
+      - dev.agent-orchestrator.desktop
+      - com.google.GeminiMacOS
+  - id: llm
+    name: LLM
+    icon: cpu
     apps:
-      - app: Captura de Tela
-        bundle: com.apple.screenshot.launcher
-      - app: Ajustes
-        bundle: com.apple.systempreferences
-      - app: Apps
-        bundle: com.apple.apps.launcher
-  - id: outros
-    name: Outros
-    icon: square.grid.2x2
+      - com.electron.ollama
+      - xyz.chatboxapp.app
+      - jan.ai.app
+  - id: knowledge
+    name: Knowledge
+    icon: books.vertical
     apps:
-      - app: WorkAdventure
-        bundle: com.google.Chrome.app.fpiimmphfcbnngcbgogdfajmglibclea
+      - org.b3log.siyuan
+      - md.obsidian
+      - notion.id
+  - id: fun
+    name: Fun
+    icon: headphones
+    apps:
+      - com.spotify.client
+      - com.fender.studio
+  - id: tools
+    name: Tools
+    icon: wrench.and.screwdriver
+    apps:
+      - com.sublimetext.4
+      - com.docker.docker
+      - com.1password.1password
+      - org.krita
