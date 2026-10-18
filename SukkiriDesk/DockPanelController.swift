@@ -14,6 +14,8 @@ final class DockPanelController {
     private var saveTask: Task<Void, Never>?
     private var monitors: [Any] = []
     private var moveObserver: NSObjectProtocol?
+    private var activationObserver: NSObjectProtocol?
+    private let runningApplications: RunningApplications
 
     /// Duração curta: a animação só orienta o olhar.
     private static let animationDuration = 0.12
@@ -23,7 +25,8 @@ final class DockPanelController {
         behavior = configuration.behavior
         placement = configuration.placement
         self.configurationURL = configurationURL
-        state = BarState(position: configuration.placement.position)
+        self.runningApplications = runningApplications
+        state = BarState(position: configuration.placement.position, groups: configuration.groups)
         panel = NSPanel(
             contentRect: .zero,
             styleMask: [.nonactivatingPanel, .fullSizeContentView],
@@ -31,9 +34,10 @@ final class DockPanelController {
             defer: false
         )
         panel.contentView = NSHostingView(rootView: BarView(
-            configuration: configuration,
             runningApplications: runningApplications,
-            state: state
+            state: state,
+            onMoveApp: { [weak self] in self?.moveApp($0, to: $1) },
+            onRemoveApp: { [weak self] in self?.removeApp($0) }
         ) { [weak self] in self?.updateFrame() })
         panel.isFloatingPanel = behavior != .normal
         panel.level = behavior == .normal ? .normal : .floating
@@ -42,7 +46,8 @@ final class DockPanelController {
         panel.becomesKeyOnlyIfNeeded = true
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.hasShadow = true
+        // Sem sombra de janela: ela desenhava um contorno em volta do painel inteiro; o Liquid Glass já dá a profundidade.
+        panel.hasShadow = false
         panel.isMovableByWindowBackground = true
         panel.titleVisibility = .hidden
         panel.titlebarAppearsTransparent = true
@@ -51,6 +56,7 @@ final class DockPanelController {
         }
 
         HoverLabel.shared.position = placement.position
+        startClosingStripOnFocusLoss()
         updateFrame()
         if behavior == .autohide {
             startMonitoringMouse()
@@ -68,7 +74,6 @@ final class DockPanelController {
         guard let content = panel.contentView else { return }
         let frame = targetFrame(for: content.fittingSize)
         setFrame(isShown ? frame : hiddenFrame(for: frame))
-        panel.invalidateShadow()
     }
 
     private func setFrame(_ frame: NSRect, animated: Bool = false) {
@@ -139,6 +144,46 @@ final class DockPanelController {
         catch { NSLog("Não foi possível salvar a posição: %@", error.localizedDescription) }
     }
 
+    // MARK: - Trocar app de grupo
+
+    private func moveApp(_ bundleIdentifier: String, to groupID: String) {
+        guard state.move(bundleIdentifier, to: groupID) else { return }
+        HoverLabel.shared.hide()
+        do { try ConfigurationLoader.moveApp(bundleIdentifier, toGroup: groupID, in: configurationURL) }
+        catch { NSLog("Não foi possível gravar a troca de grupo: %@", error.localizedDescription) }
+    }
+
+    private func removeApp(_ bundleIdentifier: String) {
+        guard state.remove(bundleIdentifier) else { return }
+        HoverLabel.shared.hide()
+        do { try ConfigurationLoader.removeApp(bundleIdentifier, in: configurationURL) }
+        catch { NSLog("Não foi possível gravar a remoção do app: %@", error.localizedDescription) }
+    }
+
+    // MARK: - Fechar a faixa ao perder o foco
+
+    /// Fecha a faixa horizontal quando o foco sai da barra: clique fora dela ou outro app ativado sem ser pela barra (Cmd+Tab, Dock, clique numa janela). Abrir apps pela própria faixa não a fecha, para dar para abrir vários apps do grupo em sequência.
+    private func startClosingStripOnFocusLoss() {
+        if let monitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown], handler: { [weak self] _ in
+            MainActor.assumeIsolated { self?.closeStripIfOutside(NSEvent.mouseLocation) }
+        }) { monitors.append(monitor) }
+        activationObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] notification in
+            let identifier = (notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier
+            MainActor.assumeIsolated { self?.applicationDidActivate(identifier) }
+        }
+    }
+
+    private func closeStripIfOutside(_ location: NSPoint) {
+        guard state.selectedGroupID != nil, !panel.frame.contains(location) else { return }
+        state.selectedGroupID = nil
+    }
+
+    private func applicationDidActivate(_ bundleIdentifier: String?) {
+        guard state.selectedGroupID != nil else { return }
+        if let request = runningApplications.lastRequest, request.bundleIdentifier == bundleIdentifier, Date().timeIntervalSince(request.date) < 5 { return }
+        state.selectedGroupID = nil
+    }
+
     // MARK: - Ocultação automática
 
     private func startMonitoringMouse() {
@@ -155,7 +200,8 @@ final class DockPanelController {
     private func mouseMoved() {
         let location = NSEvent.mouseLocation
         if isShown {
-            if panel.frame.insetBy(dx: -Self.slideDistance, dy: -Self.slideDistance).contains(location) || NSEvent.pressedMouseButtons & 1 != 0 && saveTask != nil {
+            // Com o botão pressionado (arrastando a barra ou um app), a barra não se esconde.
+            if panel.frame.insetBy(dx: -Self.slideDistance, dy: -Self.slideDistance).contains(location) || NSEvent.pressedMouseButtons & 1 != 0 {
                 hideTask?.cancel()
                 hideTask = nil
             } else if hideTask == nil {
