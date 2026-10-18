@@ -15,6 +15,9 @@ final class DockPanelController {
     private var monitors: [Any] = []
     private var moveObserver: NSObjectProtocol?
     private var activationObserver: NSObjectProtocol?
+    private var menuObservers: [NSObjectProtocol] = []
+    private var exitWatcher: MouseExitWatcher?
+    private var isMenuOpen = false
     private let runningApplications: RunningApplications
 
     /// Duração curta: a animação só orienta o olhar.
@@ -37,7 +40,8 @@ final class DockPanelController {
             runningApplications: runningApplications,
             state: state,
             onMoveApp: { [weak self] in self?.moveApp($0, to: $1) },
-            onRemoveApp: { [weak self] in self?.removeApp($0) }
+            onRemoveApp: { [weak self] in self?.removeApp($0) },
+            metrics: BarMetrics(width: configuration.width)
         ) { [weak self] in self?.updateFrame() })
         panel.isFloatingPanel = behavior != .normal
         panel.level = behavior == .normal ? .normal : .floating
@@ -57,6 +61,7 @@ final class DockPanelController {
 
         HoverLabel.shared.position = placement.position
         startClosingStripOnFocusLoss()
+        startClosingStripOnMouseExit()
         updateFrame()
         if behavior == .autohide {
             startMonitoringMouse()
@@ -64,6 +69,20 @@ final class DockPanelController {
             isShown = true
             panel.orderFrontRegardless()
         }
+    }
+
+    /// Desmonta a barra antes de ela ser recriada pelo recarregamento da configuração.
+    func close() {
+        monitors.forEach(NSEvent.removeMonitor)
+        monitors.removeAll()
+        [moveObserver].compactMap { $0 }.forEach(NotificationCenter.default.removeObserver)
+        menuObservers.forEach(NotificationCenter.default.removeObserver)
+        if let activationObserver { NSWorkspace.shared.notificationCenter.removeObserver(activationObserver) }
+        hideTask?.cancel()
+        saveTask?.cancel()
+        HoverLabel.shared.hide()
+        panel.orderOut(nil)
+        panel.close()
     }
 
     // MARK: - Posição
@@ -173,6 +192,30 @@ final class DockPanelController {
         }
     }
 
+    /// Fecha a faixa assim que o mouse sai da barra (trilho e faixa), sem atraso. Não fecha com o botão pressionado (arrastando a barra ou um app) nem com um menu aberto, que o mouse precisa alcançar.
+    private func startClosingStripOnMouseExit() {
+        guard let content = panel.contentView else { return }
+        let watcher = MouseExitWatcher { [weak self] in self?.mouseLeftBar() }
+        content.addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: watcher))
+        exitWatcher = watcher
+        let center = NotificationCenter.default
+        menuObservers.append(center.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.isMenuOpen = true }
+        })
+        menuObservers.append(center.addObserver(forName: NSMenu.didEndTrackingNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.isMenuOpen = false
+                if !self.panel.frame.contains(NSEvent.mouseLocation) { self.mouseLeftBar() }
+            }
+        })
+    }
+
+    private func mouseLeftBar() {
+        guard !isMenuOpen, NSEvent.pressedMouseButtons & 1 == 0 else { return }
+        state.selectedGroupID = nil
+    }
+
     private func closeStripIfOutside(_ location: NSPoint) {
         guard state.selectedGroupID != nil, !panel.frame.contains(location) else { return }
         state.selectedGroupID = nil
@@ -257,4 +300,18 @@ final class DockPanelController {
             }
         }
     }
+}
+
+/// Recebe a saída do mouse da área de rastreamento da barra.
+private final class MouseExitWatcher: NSResponder {
+    private let onExit: () -> Void
+
+    init(onExit: @escaping () -> Void) {
+        self.onExit = onExit
+        super.init()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) não é usado") }
+
+    override func mouseExited(with event: NSEvent) { onExit() }
 }

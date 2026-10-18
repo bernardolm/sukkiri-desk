@@ -41,6 +41,25 @@ struct MoveAppAction: Equatable {
 
 extension EnvironmentValues {
     @Entry var moveApp = MoveAppAction()
+    @Entry var barMetrics = BarMetrics(width: 40)
+}
+
+/// Medidas da barra derivadas da largura do trilho (`width` no YAML): o ícone do app ocupa o espaço que sobra dentro do trilho e do contorno do grupo, e o ícone do grupo tem cerca de metade do tamanho dele.
+struct BarMetrics: Equatable {
+    let railPadding: CGFloat = 4
+    let contourPadding: CGFloat = 2
+    let appFrame: CGFloat
+    /// Ícones da faixa do grupo aberto: 4 vezes o ícone do trilho.
+    let stripAppFrame: CGFloat
+    let groupFrame: CGFloat
+    let groupFont: CGFloat
+
+    init(width: Double) {
+        appFrame = CGFloat(width) - 2 * railPadding - 2 * contourPadding
+        stripAppFrame = appFrame * 4
+        groupFrame = (appFrame * 0.55).rounded()
+        groupFont = (appFrame * 0.34).rounded()
+    }
 }
 
 struct BarView: View {
@@ -48,6 +67,7 @@ struct BarView: View {
     @ObservedObject var state: BarState
     let onMoveApp: @MainActor (_ bundleIdentifier: String, _ groupID: String) -> Void
     let onRemoveApp: @MainActor (_ bundleIdentifier: String) -> Void
+    let metrics: BarMetrics
     let onLayoutChange: @MainActor @Sendable () -> Void
     @State private var groupCenters: [String: CGFloat] = [:]
     @State private var railLength: CGFloat = 0
@@ -55,8 +75,18 @@ struct BarView: View {
 
     private var isVertical: Bool { state.position == .left || state.position == .right }
 
-    /// Só os apps do YAML aparecem; grupos sem apps ficam fora do trilho.
-    private var groups: [AppGroup] { state.groups.filter { !$0.apps.isEmpty } }
+    private var edgeAlignment: Alignment {
+        switch state.position { case .left: .leading; case .right: .trailing; case .top: .top; case .bottom: .bottom }
+    }
+
+    /// Só os apps do YAML aparecem; grupos sem apps ficam fora do trilho. Ordem: primeiro os grupos com algum app aberto, depois os outros; em cada parte, pelo nome em ordem alfabética.
+    private var groups: [AppGroup] {
+        state.groups.filter { !$0.apps.isEmpty }.sorted { a, b in
+            let openA = a.apps.contains(where: runningApplications.isRunning), openB = b.apps.contains(where: runningApplications.isRunning)
+            if openA != openB { return openA }
+            return a.name.localizedStandardCompare(b.name) == .orderedAscending
+        }
+    }
 
     var body: some View {
         GlassEffectContainer(spacing: 6) {
@@ -69,6 +99,7 @@ struct BarView: View {
         .fixedSize()
         .environmentObject(state)
         .environment(\.moveApp, MoveAppAction(perform: onMoveApp, remove: onRemoveApp))
+        .environment(\.barMetrics, metrics)
         .onChange(of: runningApplications.bundleIdentifiers) { _, _ in requestLayout() }
         .onChange(of: state.selectedGroupID) { _, _ in requestLayout() }
         .onChange(of: state.position) { _, _ in requestLayout() }
@@ -79,14 +110,17 @@ struct BarView: View {
 
     /// Trilho com os ícones dos grupos e, abaixo de cada um, os apps abertos do grupo.
     private var rail: some View {
-        stack(spacing: 10, crossAlignment: .center, along: true) {
+        // Alinhado à borda da tela: quando um ícone cresce, ele avança para dentro da tela e os outros não saem do lugar.
+        stack(spacing: 10, crossAlignment: edgeAlignment, along: true) {
             ForEach(groups) { group in
                 GroupRailView(group: group, isSelected: state.selectedGroupID == group.id, isVertical: isVertical, runningApplications: runningApplications) {
                     state.selectedGroupID = state.selectedGroupID == group.id ? nil : group.id
+                } open: {
+                    state.selectedGroupID = group.id
                 } onCenterChange: { groupCenters[group.id] = $0 } onDrop: { onMoveApp($0, group.id) }
             }
         }
-        .padding(5)
+        .padding(metrics.railPadding)
         .background(WindowDragArea())
         .glassEffect(.regular, in: .rect(cornerRadius: 14))
         .coordinateSpace(.named("rail"))
@@ -97,7 +131,7 @@ struct BarView: View {
     @ViewBuilder private var strip: some View {
         if let group = groups.first(where: { $0.id == state.selectedGroupID }) {
             ClosedAppsView(group: group, isVertical: !isVertical, runningApplications: runningApplications)
-                .padding(5)
+                .padding(metrics.railPadding)
                 .background(WindowDragArea())
                 .glassEffect(.regular, in: .rect(cornerRadius: 14))
                 .onGeometryChange(for: CGFloat.self) { [isVertical] in isVertical ? $0.size.height : $0.size.width } action: { stripLength = $0 }
@@ -115,7 +149,7 @@ struct BarView: View {
         if isVertical == along {
             VStack(alignment: crossAlignment.horizontal, spacing: spacing, content: content)
         } else {
-            HStack(alignment: crossAlignment == .center ? .center : .top, spacing: spacing, content: content)
+            HStack(alignment: crossAlignment == .bottom ? .bottom : crossAlignment == .center ? .center : .top, spacing: spacing, content: content)
         }
     }
 
@@ -131,20 +165,29 @@ private struct GroupRailView: View {
     let isVertical: Bool
     @ObservedObject var runningApplications: RunningApplications
     let select: () -> Void
+    let open: () -> Void
     let onCenterChange: (CGFloat) -> Void
     let onDrop: (String) -> Void
     @State private var isDropTarget = false
+    @Environment(\.barMetrics) private var metrics
+    @EnvironmentObject private var state: BarState
 
     var body: some View {
-        let layout = isVertical ? AnyLayout(VStackLayout(spacing: 2)) : AnyLayout(HStackLayout(spacing: 2))
+        // Alinhado à borda da tela, para o ícone que cresce avançar só para dentro da tela.
+        let layout = switch state.position {
+        case .left: AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+        case .right: AnyLayout(VStackLayout(alignment: .trailing, spacing: 2))
+        case .top: AnyLayout(HStackLayout(alignment: .top, spacing: 2))
+        case .bottom: AnyLayout(HStackLayout(alignment: .bottom, spacing: 2))
+        }
         let running = group.apps.filter(runningApplications.isRunning)
         let hasContour = !running.isEmpty || isDropTarget
         layout {
             Button(action: select) {
                 Image(systemName: symbol)
-                    // Cerca de 50% do ícone do app (28 pt), para o destaque ficar nos apps.
-                    .font(.system(size: 11, weight: .medium))
-                    .frame(width: 18, height: 18)
+                    // Cerca de metade do ícone do app, para o destaque ficar nos apps.
+                    .font(.system(size: metrics.groupFont, weight: .medium))
+                    .frame(width: metrics.groupFrame, height: metrics.groupFrame)
                     .contentShape(.rect)
             }
             .buttonStyle(.borderless)
@@ -154,20 +197,27 @@ private struct GroupRailView: View {
                 let frame = proxy.frame(in: .named("rail"))
                 return isVertical ? frame.midY : frame.midX
             } action: { onCenterChange($0) }
+            // Centralizado na coluna dos ícones de app.
+            .frame(width: isVertical ? metrics.appFrame : nil, height: isVertical ? nil : metrics.appFrame)
 
             ForEach(running) { app in
                 AppIconButton(app: app, inStrip: false, runningApplications: runningApplications)
             }
         }
         // Fundo comum ao ícone do grupo e aos seus apps abertos, para deixar claro a qual grupo cada app pertence.
-        .padding(hasContour ? 3 : 0)
+        .padding(hasContour ? metrics.contourPadding : 0)
         .background {
             if isDropTarget {
                 RoundedRectangle(cornerRadius: 10).fill(Color.accentColor.opacity(0.25)).allowsHitTesting(false)
             } else if hasContour {
-                RoundedRectangle(cornerRadius: 10).fill(.quaternary).allowsHitTesting(false)
+                // Tom leve da cor do grupo sobre o fundo neutro, para diferenciar os grupos na barra.
+                GroupTint(color: group.color, cornerRadius: 10)
             }
         }
+        // Passar o mouse em qualquer lugar do contorno do grupo (ícone do grupo ou apps abertos) abre a faixa dele, sem atraso.
+        .background(HoverTracker(text: "", inStrip: false) { hovering in
+            if hovering { open() }
+        })
         // Soltar o ícone de um app sobre o grupo (ícone ou contorno) troca o app de grupo.
         .dropDestination(for: String.self) { items, _ in
             guard let bundleIdentifier = items.first, !group.apps.contains(where: { $0.bundleIdentifier == bundleIdentifier }) else { return false }
@@ -181,25 +231,51 @@ private struct GroupRailView: View {
     }
 }
 
+extension GroupColor {
+    var swiftUIColor: Color {
+        switch self {
+        case .blue: .blue; case .orange: .orange; case .green: .green; case .purple: .purple
+        case .pink: .pink; case .teal: .teal; case .yellow: .yellow; case .indigo: .indigo
+        case .mint: .mint; case .brown: .brown; case .red: .red; case .cyan: .cyan
+        }
+    }
+}
+
+/// Fundo do contorno do grupo: tom leve da cor do grupo sobre o fundo neutro, para diferenciar os grupos.
+private struct GroupTint: View {
+    let color: GroupColor
+    let cornerRadius: CGFloat
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: cornerRadius).fill(.quaternary)
+            .overlay(RoundedRectangle(cornerRadius: cornerRadius).fill(color.swiftUIColor.opacity(0.22)))
+            .allowsHitTesting(false)
+    }
+}
+
+/// Faixa do grupo aberto: os apps abertos primeiro, agrupados sobre a cor do grupo, e depois os fechados.
 private struct ClosedAppsView: View {
     let group: AppGroup
     let isVertical: Bool
     @ObservedObject var runningApplications: RunningApplications
+    @Environment(\.barMetrics) private var metrics
 
     var body: some View {
+        let running = group.apps.filter(runningApplications.isRunning)
         let closed = group.apps.filter { !runningApplications.isRunning($0) }
-        let layout = isVertical ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
-        if closed.isEmpty {
-            Text("Todos os apps de \(group.name) estão abertos")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .frame(height: 34)
-                .padding(.horizontal, 6)
-        } else {
-            layout {
-                ForEach(closed) { app in
-                    AppIconButton(app: app, inStrip: true, runningApplications: runningApplications)
+        let layout = isVertical ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        layout {
+            if !running.isEmpty {
+                layout {
+                    ForEach(running) { app in
+                        AppIconButton(app: app, inStrip: true, runningApplications: runningApplications)
+                    }
                 }
+                .padding(4)
+                .background(GroupTint(color: group.color, cornerRadius: 16))
+            }
+            ForEach(closed) { app in
+                AppIconButton(app: app, inStrip: true, runningApplications: runningApplications)
             }
         }
     }
@@ -211,6 +287,10 @@ private struct AppIconButton: View {
     @ObservedObject var runningApplications: RunningApplications
     @EnvironmentObject private var state: BarState
     @Environment(\.moveApp) private var moveApp
+    @Environment(\.barMetrics) private var metrics
+    @State private var isHovered = false
+
+    private var side: CGFloat { inStrip ? metrics.stripAppFrame : metrics.appFrame }
 
     /// Todos os grupos do YAML, inclusive os vazios que não aparecem no trilho, menos o grupo atual do app.
     private var otherGroups: [AppGroup] {
@@ -220,8 +300,9 @@ private struct AppIconButton: View {
     var body: some View {
         let bundleIdentifier = app.bundleIdentifier
         let move = moveApp
-        AppIconControl(
-            image: runningApplications.icon(for: app),
+        let icon = runningApplications.icon(for: app)
+        let control = AppIconControl(
+            image: icon,
             bundleIdentifier: bundleIdentifier,
             isEnabled: NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) != nil,
             moveTargets: otherGroups.map { ($0.id, $0.name, $0.icon) },
@@ -229,8 +310,28 @@ private struct AppIconButton: View {
             move: { move.perform(bundleIdentifier, $0) },
             remove: { move.remove(bundleIdentifier) }
         )
-        .frame(width: 34, height: 34)
-        .background(HoverTracker(text: app.name, inStrip: inStrip))
+        .frame(width: side, height: side)
+
+        if inStrip {
+            // Na faixa do grupo, o nome fica escrito logo abaixo do ícone (então não há rótulo flutuante), e só o app sob o mouse ganha um fundo branco, sem animação.
+            VStack(spacing: 2) {
+                control
+                Text(app.name)
+                    .font(.system(size: 12))
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+                    .frame(width: side, height: 32, alignment: .top)
+            }
+            .padding(.bottom, 4)
+            .background {
+                if isHovered {
+                    RoundedRectangle(cornerRadius: side * 0.2).fill(.white.opacity(0.45)).allowsHitTesting(false)
+                }
+            }
+            .background(HoverTracker(text: "", inStrip: true) { isHovered = $0 })
+        } else {
+            control.background(HoverTracker(text: app.name, inStrip: false))
+        }
     }
 }
 
@@ -271,10 +372,19 @@ private final class AppIconView: NSView, NSDraggingSource {
     private var mouseDownEvent: NSEvent?
     private var isPressed = false
 
-    private var iconRect: NSRect { NSRect(x: (bounds.width - 28) / 2, y: (bounds.height - 28) / 2, width: 28, height: 28) }
+    /// O desenho do ícone ocupa 85% da área, deixando um respiro em volta.
+    private var iconRect: NSRect {
+        let side = min(bounds.width, bounds.height) * 0.85
+        return NSRect(x: (bounds.width - side) / 2, y: (bounds.height - side) / 2, width: side, height: side)
+    }
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override var mouseDownCanMoveWindow: Bool { false }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        needsDisplay = true
+    }
 
     override func draw(_ dirtyRect: NSRect) {
         image.draw(in: iconRect, from: .zero, operation: .sourceOver, fraction: !isEnabled ? 0.35 : isPressed ? 0.6 : 1)
@@ -347,6 +457,16 @@ private final class WindowDragView: NSView {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override var mouseDownCanMoveWindow: Bool { true }
     override func mouseDown(with event: NSEvent) { window?.performDrag(with: event) }
+
+    /// Botão direito no fundo da barra: menu com a opção de encerrar o app.
+    override func menu(for event: NSEvent) -> NSMenu? {
+        HoverLabel.shared.hide()
+        let menu = NSMenu()
+        let quit = NSMenuItem(title: "Encerrar Sukkiri Desk", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        quit.target = NSApp
+        menu.addItem(quit)
+        return menu
+    }
 }
 
 // MARK: - Rótulo ao passar o mouse
@@ -410,12 +530,14 @@ private struct HoverLabelView: View {
 private struct HoverTracker: NSViewRepresentable {
     let text: String
     let inStrip: Bool
+    var onHover: (Bool) -> Void = { _ in }
 
     func makeNSView(context: Context) -> TrackingView { TrackingView() }
 
     func updateNSView(_ view: TrackingView, context: Context) {
         view.text = text
         view.inStrip = inStrip
+        view.onHover = onHover
     }
 
     static func dismantleNSView(_ view: TrackingView, coordinator: ()) {
@@ -426,6 +548,7 @@ private struct HoverTracker: NSViewRepresentable {
 private final class TrackingView: NSView {
     var text = ""
     var inStrip = false
+    var onHover: (Bool) -> Void = { _ in }
     private(set) var isHovered = false
 
     /// Não intercepta cliques: só observa a entrada e a saída do mouse.
@@ -438,13 +561,25 @@ private final class TrackingView: NSView {
     }
 
     override func mouseEntered(with event: NSEvent) {
-        guard let window else { return }
         isHovered = true
-        HoverLabel.shared.show(text, for: window.convertToScreen(convert(bounds, to: nil)), inStrip: inStrip)
+        if !text.isEmpty { showLabel() }
+        onHover(true)
     }
 
     override func mouseExited(with event: NSEvent) {
         isHovered = false
-        HoverLabel.shared.hide()
+        if !text.isEmpty { HoverLabel.shared.hide() }
+        onHover(false)
+    }
+
+    /// Quando o ícone cresce, o rótulo acompanha a nova borda dele.
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        if isHovered && !text.isEmpty { showLabel() }
+    }
+
+    private func showLabel() {
+        guard let window else { return }
+        HoverLabel.shared.show(text, for: window.convertToScreen(convert(bounds, to: nil)), inStrip: inStrip)
     }
 }
