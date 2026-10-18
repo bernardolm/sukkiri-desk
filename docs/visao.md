@@ -1,10 +1,10 @@
 # Visão do projeto: Sukkiri Desk
 
-Sukkiri Desk é um app pessoal para macOS. Ele começa como um dock personalizado e vai além dele: o objetivo é deixar toda a área de trabalho arrumada. A motivação, o propósito, as referências e a origem do nome estão em [`contexto.md`](contexto.md). As decisões estão em [`adr/`](adr/).
+Sukkiri Desk é um app pessoal para macOS. Ele começa como um dock personalizado e pode ir além dele: a hipótese de produto é ajudar a deixar toda a área de trabalho arrumada. A motivação, o propósito, as referências e a origem do nome estão em [`contexto.md`](contexto.md).
 
 - Nome do repositório: `sukkiri-desk`.
 - Domínio usado nos identificadores: `loureiro.pro` (do Bernardo). Uma página do app pode vir a existir num subdomínio dele.
-- Bundle identifier: `pro.loureiro.sukkiri-desk`. Ele não deve mudar, porque as permissões de Acessibilidade e Gravação de Tela ficam associadas a ele e à assinatura.
+- Sugestão de bundle identifier: `pro.loureiro.sukkiri-desk`. Se adotado em uma versão instalada, convém mantê-lo estável, pois as permissões de Acessibilidade e Gravação de Tela ficam associadas a ele e à assinatura.
 - Subtítulo provisório: "um dock pragmático para macOS".
 
 ## O que é
@@ -50,17 +50,17 @@ Já testei outros apps de dock e várias configurações. Nenhum chegou ao que e
 - **Leve e nativo.** Binário compilado, baixo consumo de memória e CPU.
 - **Integração antes de reimplementação.** Preferir coordenar ferramentas existentes que já resolvam bem uma necessidade, em vez de duplicar suas funcionalidades no Sukkiri Desk.
 
-## Decisões técnicas
+## Hipóteses técnicas a validar
 
-| Item | Decisão |
+| Item | Sugestão atual |
 |---|---|
 | Linguagem | Swift |
 | Interface | SwiftUI para as telas e AppKit para o controle de janelas e painéis |
-| Build | Xcode instalado (compilador e ferramentas); desenvolvimento pelo terminal com Claude Code sempre que possível |
+| Build | Xcode instalado (compilador e ferramentas); desenvolvimento pelo terminal com ferramentas de linha de comando sempre que possível |
 | Distribuição | Só local, com assinatura de desenvolvimento gratuita (sem conta paga da Apple) |
-| Sandbox | Desligado, porque as APIs de Acessibilidade não funcionam com o sandbox ativo |
+| Sandbox | Desligado, se confirmado que as APIs de Acessibilidade necessárias não funcionam com o sandbox ativo |
 
-### APIs do macOS que serão usadas
+### APIs do macOS a investigar
 
 | Necessidade | API |
 |---|---|
@@ -72,12 +72,12 @@ Já testei outros apps de dock e várias configurações. Nenhum chegou ao que e
 | Não aparecer no Dock nem no Cmd+Tab | `LSUIElement = true` no `Info.plist` |
 | Widgets | Views SwiftUI próprias dentro da barra |
 
-### Permissões necessárias
+### Permissões possivelmente necessárias
 
 - **Acessibilidade:** para listar e focar janelas.
 - **Gravação de Tela:** só para as miniaturas.
 
-Ponto de atenção: o macOS associa essas permissões à assinatura do app. Se a assinatura mudar a cada build, as permissões precisam ser concedidas de novo. Usar sempre a mesma identidade de assinatura (certificado de desenvolvimento) evita isso.
+Ponto de atenção a confirmar: o macOS associa essas permissões à assinatura do app. Se a assinatura mudar a cada build, as permissões podem precisar ser concedidas de novo. Caso isso se confirme, usar a mesma identidade de assinatura (certificado de desenvolvimento) pode evitar o problema.
 
 ## Limitações conhecidas
 
@@ -99,19 +99,19 @@ Ponto de atenção: o macOS associa essas permissões à assinatura do app. Se a
 
 ## Fases
 
-### V1: núcleo
+### V1: núcleo proposto
 - Barra fixa na tela, com transições rápidas (sem ampliação, pulos ou efeitos lentos).
 - Apps fixados e apps abertos, organizados em grupos definidos por mim.
 - Indicação de quais apps estão abertos.
 - Clique abre o app ou traz o app para frente.
 - Grupos e apps fixados definidos em arquivo de configuração.
 
-### V2: janelas
+### V2: janelas proposta
 - Ao clicar (ou passar o mouse, a decidir) em um app, mostrar a lista das janelas abertas com o título.
 - Escolher a janela leva o foco direto para ela.
 - Depois: miniaturas das janelas.
 
-### V3: widgets
+### V3: widgets proposta
 - Widgets próprios dentro da barra. Quais serão ainda está em aberto.
 
 ### Would-have: integração com keypads e mini keyboards USB

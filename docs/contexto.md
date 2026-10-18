@@ -1,6 +1,6 @@
 # Sukkiri Desk: contexto
 
-Este documento reúne os porquês do Sukkiri Desk: motivação, propósito, referências, o nome e o histórico de como se chegou a eles. As decisões formais estão em [`adr/`](adr/). Ele serve de base para a apresentação do app (README, descrição, subtítulo) e para os princípios de design da especificação.
+Este documento reúne os porquês do Sukkiri Desk: motivação, propósito, referências, o nome e o histórico de como se chegou a eles. Ele serve de base para a apresentação do app (README, descrição, subtítulo) e para hipóteses de design da especificação.
 
 "Área de trabalho", aqui, é tudo o que se usa no sistema operacional: dock, menus, barras, janelas, widgets. Não é só o desktop.
 
@@ -119,7 +119,7 @@ Aplicado ao app:
 
 Como o nome do app foi escolhido. O caminho foi mantido de propósito: ele ajudou a entender e definir o propósito do app, e não só o nome.
 
-**Decisão final: Sukkiri Desk.** O repositório se chamará `sukkiri-desk` (a pasta será renomeada pelo Bernardo). O bundle identifier previsto era `dev.bernardolm.sukkiri-desk` (depois trocado por `pro.loureiro.sukkiri-desk`, ver ADR-0012). A documentação foi atualizada para usar o nome.
+**Nome atualmente usado: Sukkiri Desk.** O repositório se chama `sukkiri-desk`. Durante o brainstorm, o bundle identifier sugerido era `dev.bernardolm.sukkiri-desk`; a sugestão atual é `pro.loureiro.sukkiri-desk`, baseada no domínio `loureiro.pro`. A documentação usa o nome Sukkiri Desk como referência de trabalho.
 
 ### Critérios
 
@@ -129,7 +129,7 @@ O nome deve transmitir algo objetivo, simples, pragmático e útil, sem soar fei
 - O propósito e as referências estão nas seções acima: motivação, *mise en place*, KonMari, Danshari, regra 7-5-1, 5S e glossário.
 - O nome deve trazer a ideia de **área de trabalho arrumada para uma mente livre para focar**.
 - *Mise en place* fica como referência do objetivo do app, na documentação. "Mise en Mac" foi deixado de lado.
-- **Decidido: "Sukkiri" (すっきり) estará no nome.** É a palavra que mais remete ao que se busca com o app: a sensação depois de arrumar (limpo, leve, desobstruído, claro), que em japonês também se usa para a cabeça ("cabeça leve, clara"). Ela entra como um adjetivo de algo: "Sukkiri + substantivo".
+- **Sugestão que guiou o nome de trabalho: "Sukkiri" (すっきり).** É a palavra que mais remete ao que se busca com o app: a sensação depois de arrumar (limpo, leve, desobstruído, claro), que em japonês também se usa para a cabeça ("cabeça leve, clara"). Ela entra como um adjetivo de algo: "Sukkiri + substantivo".
 - Falta escolher o substantivo. Ele deve cobrir a área de trabalho inteira (dock, menus, barras, janelas, widgets), e não uma peça só.
 
 ### Sukkiri + substantivo (avaliação que levou a Sukkiri Desk)
@@ -195,7 +195,6 @@ Nota: evitar "Kondo", "KonMari" e "Danshari" por extenso no nome, porque são ma
 | Cais | Não agradou |
 | Still | Reforça a ideia de algo parado |
 
-### Passos após a decisão
+### Próximos passos sugeridos
 - [x] Atualizar o `CLAUDE.md`, o `docs/visao.md` e o `docs/inspiracao.md` (hoje `docs/contexto.md`) com o nome.
-- [x] Registrar o bundle id previsto (`dev.bernardolm.sukkiri-desk`, depois trocado por `pro.loureiro.sukkiri-desk`, ver ADR-0012), porque ele afeta as permissões de Acessibilidade e Gravação de Tela.
-- [ ] Renomear a pasta e o repositório para `sukkiri-desk` (o Bernardo fará depois).
+- [x] Registrar a sugestão de bundle identifier (`pro.loureiro.sukkiri-desk`), pois ela poderá afetar as permissões de Acessibilidade e Gravação de Tela se vier a ser adotada.
