@@ -32,7 +32,8 @@ enum ConfigurationLoader {
     static func load(from url: URL) throws -> DeskConfiguration {
         let source = try String(contentsOf: url, encoding: .utf8)
         var placement = BarPlacement(position: .left, margin: 4, offset: nil)
-        var behavior: BarBehavior = .autohide
+        // Sem a chave behavior (ou com valor inválido), a barra fica sempre visível.
+        var behavior: BarBehavior = .floating
         var groups: [AppGroup] = []
         var groupID: String?
         var groupName: String?
@@ -64,7 +65,7 @@ enum ConfigurationLoader {
             } else if line.hasPrefix("offset:") {
                 placement.offset = Double(value(after: "offset:", in: line))
             } else if line.hasPrefix("behavior:") {
-                behavior = BarBehavior(rawValue: value(after: "behavior:", in: line)) ?? .autohide
+                behavior = BarBehavior(rawValue: value(after: "behavior:", in: line)) ?? .floating
             } else if line.hasPrefix("- id:") {
                 finishGroup(); groupID = value(after: "- id:", in: line)
             } else if line.hasPrefix("name:") && groupID != nil && !isInApps {
@@ -107,6 +108,43 @@ enum ConfigurationLoader {
             } else {
                 lines.insert("\(key): \(value)", at: lines.firstIndex(of: "groups:") ?? 0)
             }
+        }
+        try lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
+    }
+
+    /// Move o app para o fim da lista `apps` do grupo de destino, editando só as linhas do app e preservando o resto do arquivo.
+    /// Remove o app do YAML (a linha dele), preservando o resto do arquivo.
+    static func removeApp(_ bundleIdentifier: String, in url: URL) throws {
+        try moveApp(bundleIdentifier, toGroup: nil, in: url)
+    }
+
+    /// Com `groupID` nil, só remove o app.
+    static func moveApp(_ bundleIdentifier: String, toGroup groupID: String?, in url: URL) throws {
+        var lines = try String(contentsOf: url, encoding: .utf8).components(separatedBy: "\n")
+        func trimmed(_ index: Int) -> String { lines[index].trimmingCharacters(in: .whitespaces) }
+        func indent(_ index: Int) -> Int { lines[index].prefix { $0 == " " }.count }
+
+        // Remove o item do app, no formato curto (`- bundle`) ou nos antigos (`- bundle: x` ou `- app:` + `bundle:`).
+        if let index = lines.indices.first(where: { trimmed($0) == "- \(bundleIdentifier)" || trimmed($0) == "- bundle: \(bundleIdentifier)" }) {
+            lines.remove(at: index)
+        } else if let bundleLine = lines.indices.first(where: { trimmed($0) == "bundle: \(bundleIdentifier)" }),
+                  bundleLine > 0, trimmed(bundleLine - 1).hasPrefix("- app:") {
+            lines.removeSubrange((bundleLine - 1)...bundleLine)
+        }
+
+        guard let groupID else {
+            try lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
+            return
+        }
+        guard let groupLine = lines.indices.first(where: { trimmed($0) == "- id: \(groupID)" }) else { return }
+        let groupEnd = lines.indices.dropFirst(groupLine + 1).first { !trimmed($0).isEmpty && indent($0) <= indent(groupLine) } ?? lines.endIndex
+        if let appsLine = (groupLine..<groupEnd).first(where: { trimmed($0) == "apps:" }) {
+            var insertAt = groupEnd
+            while insertAt > appsLine + 1 && trimmed(insertAt - 1).isEmpty { insertAt -= 1 }
+            lines.insert(String(repeating: " ", count: indent(appsLine) + 2) + "- \(bundleIdentifier)", at: insertAt)
+        } else {
+            let base = String(repeating: " ", count: indent(groupLine) + 2)
+            lines.insert(contentsOf: [base + "apps:", base + "  - \(bundleIdentifier)"], at: groupEnd)
         }
         try lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
     }
