@@ -17,6 +17,16 @@ O Sukkiri Desk não pretende substituir ferramentas que já executam muito bem u
 
 Por exemplo, o usuário poderá abrir um grupo de trabalho — como o grupo de programação — definido em uma configuração. Essa configuração poderá indicar quais apps abrir e como deseja que suas janelas sejam organizadas. O Sukkiri Desk deverá delegar o posicionamento das janelas ao Rectangle, que já oferece essa funcionalidade, em vez de criar um sistema próprio para competir com ele.
 
+Exemplos de ferramentas que podem cumprir papéis complementares:
+
+- **Rectangle** ([site oficial](https://rectangleapp.com/)): posicionamento e redimensionamento de janelas.
+- **Hammerspoon** ([site oficial](https://www.hammerspoon.org/)): automação do macOS por scripts, com acesso a aplicativos, janelas, dispositivos de entrada e eventos do sistema.
+- **Atalhos (Shortcuts)**: execução de automações disponibilizadas pelo macOS e por apps compatíveis.
+- **Keyboard Maestro** ([site oficial](https://www.keyboardmaestro.com/)): automações acionadas por atalhos, eventos e macros.
+- **BetterTouchTool** ([site oficial](https://folivora.ai/)): gestos, atalhos e ações personalizadas.
+
+Esses são exemplos para avaliar, não dependências obrigatórias nem uma lista fechada. O Sukkiri Desk deve coordenar as ferramentas que o usuário já utiliza quando houver um mecanismo de integração adequado.
+
 A integração deve ser projetada conforme as possibilidades reais oferecidas por cada app externo; não se deve presumir que exista uma API ou mecanismo de automação adequado antes de investigá-lo.
 
 ## Por que existe
