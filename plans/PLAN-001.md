@@ -41,7 +41,7 @@ Gerar a versão **0.0.1**, compilada, instalável, utilizável e testável do ap
 | Linguagem | Swift 6 (modo de linguagem Swift 6) | Linguagem da Apple, compilada, com tipagem forte. O modo Swift 6 checa em tempo de compilação os erros de concorrência (acesso simultâneo a dados entre *threads*) |
 | Interface | SwiftUI para as telas e AppKit para janelas e painéis, com componentes e padrões visuais nativos do macOS | **SwiftUI** é o framework declarativo e moderno de UI (parecido com React: a tela é função do estado). **AppKit** é o framework antigo e imperativo do macOS. Ele dá controle fino sobre janelas, o que o SwiftUI não oferece. Qualquer desvio da UI nativa exige pedido expresso do Bernardo |
 | Barra | `NSPanel` não ativável, em nível flutuante | `NSPanel` é um tipo de janela do AppKit pensado para painéis auxiliares (como paletas de ferramentas). Configurado como "não ativável", ele recebe cliques sem tirar o foco do app em uso. O nível flutuante o mantém por cima das janelas comuns |
-| Ciclo de vida | `LSUIElement = true` | Chave do `Info.plist` (o arquivo de metadados do app) que transforma o app em "agente": ele roda sem ícone no Dock e sem aparecer no Cmd+Tab, como os apps de barra de menu |
+| Ciclo de vida | App comum, com ícone no Dock (o `LSUIElement = true` foi usado no início e retirado a pedido do Bernardo) | Chave do `Info.plist` (o arquivo de metadados do app) que transforma o app em "agente": ele roda sem ícone no Dock e sem aparecer no Cmd+Tab, como os apps de barra de menu |
 | Sandbox | Desligado | O App Sandbox é o isolamento de segurança do macOS: limita o que o app acessa (arquivos, rede, outros apps). É obrigatório na App Store. Com ele ativo, as APIs de Acessibilidade não podem controlar janelas de outros apps, então ele fica desligado |
 | Assinatura | Certificado de desenvolvimento gratuito, sempre a mesma identidade | Todo app no macOS é assinado digitalmente. A assinatura identifica quem gerou o binário. O macOS associa as permissões concedidas a essa assinatura: se ela mudar a cada build, as permissões precisam ser concedidas de novo |
 | Bundle identifier | `pro.loureiro.sukkiri-desk` | Identificador único do app no sistema, em notação de domínio invertido. O macOS usa esse identificador para guardar preferências e permissões. Não deve mudar depois da primeira instalação |
@@ -60,13 +60,21 @@ Gerar a versão **0.0.1**, compilada, instalável, utilizável e testável do ap
 ### 2. Módulos
 Rascunho a validar, a partir das APIs listadas no `docs/visao.md`:
 - [ ] **Configuração**: lê e grava `~/.sukkiri/config.yaml`, com grupos (e seus ícones), apps fixados, posição, margem, deslocamento e comportamento da barra. O padrão inicial é o limite esquerdo da tela, com ocultação automática.
+  - Recarregamento automático: `ConfigurationWatcher` observa o arquivo com `DispatchSource.makeFileSystemObjectSource` (eventos de escrita, extensão, remoção e renomeação) e reabre o arquivo quando o editor salva trocando-o (gravação atômica). As notificações são agrupadas por 0,15 s. O `AppDelegate` compara o texto com `ConfigurationLoader.lastKnownText` (o último texto lido ou gravado pelo app), para ignorar as gravações do próprio app, e, se mudou, desmonta a barra (`DockPanelController.close()`, que remove monitores e observadores) e cria outra com a configuração nova. Testado com troca do arquivo (`sed -i`) e com escrita no mesmo arquivo (`cp`).
 - [ ] **Apps em execução**: observa o `NSWorkspace` (abertura, fechamento, ativação).
 - [ ] **Janelas**: lista e foca janelas via Acessibilidade (`AXUIElement`, `AXRaise`) e `CGWindowListCopyWindowInfo`. Entra nesta primeira versão só se a especificação incluir a lista de janelas.
 - [ ] **Permissões**: verifica e solicita Acessibilidade, com mensagem clara ao usuário.
 - [ ] **Interface**: o painel da barra (AppKit) e as views (SwiftUI), usando componentes e padrões visuais nativos do macOS. A barra deve coexistir com o Dock nativo durante a validação do conceito e iniciar, por padrão, no limite esquerdo da tela. Não criar ou adotar uma linguagem visual diferente sem pedido expresso do Bernardo.
 
 ### 3. Build, assinatura e instalação
-- [ ] Comando de build reproduzível pelo terminal.
+- [x] Comando de build reproduzível pelo terminal. Para compilar e abrir o app (ele aparece no Dock enquanto está aberto):
+
+  ```bash
+  xcodebuild -project SukkiriDesk.xcodeproj -scheme "Sukkiri Desk" -configuration Debug -derivedDataPath .build build
+  open "/Applications/Sukkiri Desk.app"
+  ```
+
+  Para fechar: "Encerrar Sukkiri Desk" no menu do botão direito no fundo da barra, ⌘Q, o Dock, ou `pkill -x "Sukkiri Desk"`. O app se registra para abrir com a sessão (`SMAppService.mainApp`) a partir do caminho de onde foi aberto.
 - [x] Assinatura com identidade fixa. No início o build saía assinado ad hoc (`CODE_SIGNING_ALLOWED = NO`), e a permissão de Acessibilidade, usada para minimizar e restaurar janelas, se perdia a cada build. Entre a identidade gratuita do Xcode (Apple ID) e um certificado autoassinado local, o Bernardo escolheu o certificado autoassinado.
   - Identidade: certificado "Sukkiri Desk Local Signing" (RSA 2048, 10 anos, uso `codeSigning`), com a chave privada só no keychain de login desta máquina. Não é confiável para o sistema (`CSSMERR_TP_NOT_TRUSTED`), o que não impede assinar nem a permissão de Acessibilidade.
   - Projeto: `CODE_SIGNING_ALLOWED = YES`, `CODE_SIGN_STYLE = Manual`, `CODE_SIGN_IDENTITY = "Sukkiri Desk Local Signing"`. O requisito designado fica `identifier "pro.loureiro.sukkiri-desk" and certificate root = H"<hash do certificado>"`, estável entre builds.
@@ -93,7 +101,7 @@ Rascunho a validar, a partir das APIs listadas no `docs/visao.md`:
     security import id.p12 -k ~/Library/Keychains/login.keychain-db -P $P -T /usr/bin/codesign
     rm -f key.pem id.p12
     ```
-- [ ] Instalação local (copiar para `/Applications` ou `~/Applications`).
+- [x] Instalação local: o target tem uma fase de build "Instalar em /Applications", que roda ao fim de todo build, apaga o `Sukkiri Desk.app` antigo de `/Applications`, copia o novo com `ditto` e assina a cópia com a mesma identidade (`EXPANDED_CODE_SIGN_IDENTITY`). Para isso a fase precisa de `ENABLE_USER_SCRIPT_SANDBOXING = NO`. Tentou-se antes gerar o app direto em `/Applications` com `DEPLOYMENT_LOCATION`, mas o build falhou com "Cycle inside a single target". O app em execução não é reiniciado pelo build.
 - [ ] Início junto com o login (se a especificação pedir).
 - [ ] Depois da validação do conceito, avaliar um script para esconder e restaurar o Dock nativo (comandos em `docs/visao.md`, "Limitações conhecidas"). Isso não integra a primeira versão de validação.
 
