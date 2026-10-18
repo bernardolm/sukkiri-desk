@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 enum ConfigurationError: LocalizedError {
     case invalidLine(String)
@@ -38,20 +38,20 @@ enum ConfigurationLoader {
         var groupName: String?
         var groupIcon: String?
         var apps: [DeskApp] = []
+        var isInApps = false
         var appName: String?
+        var appBundle: String?
 
         func finishApp() {
-            if let appName, let bundleIdentifier = appName.split(separator: "|").last {
-                apps.append(DeskApp(name: String(appName.split(separator: "|").first ?? bundleIdentifier), bundleIdentifier: String(bundleIdentifier)))
-            }
-            appName = nil
+            if let appBundle { apps.append(DeskApp(name: appName ?? displayName(for: appBundle), bundleIdentifier: appBundle)) }
+            appName = nil; appBundle = nil
         }
         func finishGroup() {
             finishApp()
             if let groupID, let groupName {
                 groups.append(AppGroup(id: groupID, name: groupName, icon: groupIcon ?? "square.grid.2x2", apps: apps))
             }
-            groupID = nil; groupName = nil; groupIcon = nil; apps = []
+            groupID = nil; groupName = nil; groupIcon = nil; apps = []; isInApps = false
         }
 
         for raw in source.split(whereSeparator: \.isNewline) {
@@ -67,15 +67,23 @@ enum ConfigurationLoader {
                 behavior = BarBehavior(rawValue: value(after: "behavior:", in: line)) ?? .autohide
             } else if line.hasPrefix("- id:") {
                 finishGroup(); groupID = value(after: "- id:", in: line)
-            } else if line.hasPrefix("name:") && groupID != nil && appName == nil {
+            } else if line.hasPrefix("name:") && groupID != nil && !isInApps {
                 groupName = value(after: "name:", in: line)
-            } else if line.hasPrefix("icon:") && groupID != nil && appName == nil {
+            } else if line.hasPrefix("icon:") && groupID != nil && !isInApps {
                 groupIcon = value(after: "icon:", in: line)
             } else if line.hasPrefix("- app:") {
                 finishApp(); appName = value(after: "- app:", in: line)
-            } else if line.hasPrefix("bundle:") && appName != nil {
-                appName = "\(appName!)|\(value(after: "bundle:", in: line))"
-            } else if line == "groups:" || line == "apps:" {
+            } else if line.hasPrefix("- bundle:") {
+                finishApp(); appBundle = value(after: "- bundle:", in: line)
+            } else if line.hasPrefix("- ") && isInApps && !line.contains(":") {
+                finishApp(); appBundle = value(after: "- ", in: line)
+            } else if line.hasPrefix("app:") && isInApps {
+                appName = value(after: "app:", in: line)
+            } else if line.hasPrefix("bundle:") && isInApps {
+                appBundle = value(after: "bundle:", in: line)
+            } else if line == "apps:" && groupID != nil {
+                isInApps = true
+            } else if line == "groups:" {
                 continue
             } else { throw ConfigurationError.invalidLine(line) }
         }
@@ -101,6 +109,13 @@ enum ConfigurationLoader {
             }
         }
         try lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
+    }
+
+    /// Nome que o Finder mostra para o app instalado (nome do arquivo, localizado e sem ".app").
+    static func displayName(for bundleIdentifier: String) -> String {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) else { return bundleIdentifier }
+        let name = FileManager.default.displayName(atPath: url.path)
+        return name.hasSuffix(".app") ? String(name.dropLast(4)) : name
     }
 
     private static func format(_ number: Double) -> String { String(Int(number.rounded())) }
