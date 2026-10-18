@@ -25,9 +25,11 @@ Exemplos de ferramentas que podem cumprir papéis complementares:
 - **Keyboard Maestro** ([site oficial](https://www.keyboardmaestro.com/)): automações acionadas por atalhos, eventos e macros.
 - **BetterTouchTool** ([site oficial](https://folivora.ai/)): gestos, atalhos e ações personalizadas.
 
+**Prioridade para automações:** quando uma automação nativa do macOS conseguir cumprir o objetivo desejado, ela deve ser preferida. Ferramentas externas são alternativas quando oferecem uma capacidade necessária que a solução nativa não atende adequadamente. Gestos têm baixa prioridade para este usuário e não devem orientar as primeiras etapas de implementação.
+
 Esses são exemplos para avaliar, não dependências obrigatórias nem uma lista fechada. O Sukkiri Desk deve coordenar as ferramentas que o usuário já utiliza quando houver um mecanismo de integração adequado.
 
-A integração deve ser projetada conforme as possibilidades reais oferecidas por cada app externo; não se deve presumir que exista uma API ou mecanismo de automação adequado antes de investigá-lo.
+A integração deve ser projetada conforme as possibilidades reais oferecidas pelo macOS e por cada app externo; não se deve presumir que exista uma API ou mecanismo de automação adequado antes de investigá-lo.
 
 ## Por que existe
 
