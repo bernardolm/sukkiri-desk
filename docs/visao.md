@@ -93,7 +93,18 @@ Ponto de atenção: o macOS associa essas permissões à assinatura do app. Se a
 ### V3: widgets
 - Widgets próprios dentro da barra. Quais serão ainda está em aberto.
 
-### Futuro (sem compromisso)
+### Would-have: integração com keypads e mini keyboards USB
+
+O app poderá futuramente integrar-se a devices USB como mini keyboards e keypads, permitindo acionar comandos do Sukkiri Desk por seus botões e exibir no próprio device informações de status suportadas por ele. Esse recurso é um **would-have**, não um **must-have**, e não deve bloquear ou atrasar as funcionalidades centrais do app.
+
+- **Dispositivo inicial para teste:** Sayodevice O3C++.
+- **Camada de drivers por dispositivo:** prever uma abstração no código que isole as particularidades de cada modelo. Cada driver deverá traduzir os recursos e eventos específicos do device para uma interface comum usada pelo app, respeitando as diferenças de componentes, botões, telas, LEDs e outras funcionalidades que cada modelo realmente oferecer.
+- **Comandos e status:** quando suportados pelo modelo e pelo respectivo driver, botões poderão acionar comandos do app e o app poderá atualizar ou exibir estados no dispositivo.
+- **Implementação gradual:** primeiro investigar e validar a integração com o Sayodevice O3C++; a arquitetura deve permitir adicionar outros modelos sem espalhar condicionais e particularidades de hardware pelo restante do app.
+- **Critério de prioridade:** só avançar nessa integração quando for viável sem comprometer o escopo essencial, a simplicidade e a estabilidade do app.
+
+## Futuro (sem compromisso)
+
 - Tela de preferências.
 - Integração com Spaces, se valer o risco das APIs privadas.
 
