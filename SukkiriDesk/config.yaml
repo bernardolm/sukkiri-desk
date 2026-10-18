@@ -5,9 +5,12 @@
 # Arrastar a barra com o mouse grava position, margin e offset automaticamente.
 position: left
 margin: 4
+# width: largura do trilho, em pontos (de 24 a 120); os ícones se ajustam a ela.
+width: 40
 # behavior: autohide (aparece ao encostar o mouse na borda), floating (sempre por cima) ou normal (atrás das janelas). Sem esta chave, vale floating.
 behavior: autohide
 # Em cada grupo, icon é o nome de um SF Symbol; o nome do grupo e dos apps aparece ao passar o mouse.
+# color (opcional) tinge levemente o contorno do grupo quando ele tem apps abertos: blue, orange, green, purple, pink, teal, yellow, indigo, mint, brown, red ou cyan. Sem ela, cada grupo pega a próxima cor dessa lista.
 # Em apps, cada item é o bundle identifier do app; o nome vem do próprio app instalado (o mesmo do Finder).
 groups:
   - id: dev

@@ -12,7 +12,11 @@ enum ConfigurationError: LocalizedError {
     }
 }
 
+@MainActor
 enum ConfigurationLoader {
+    /// Texto do YAML lido ou gravado por último pelo próprio app, para o recarregamento automático ignorar as gravações do app.
+    static var lastKnownText: String?
+
     static func applicationConfigurationURL() throws -> URL {
         let directory = FileManager.default.homeDirectoryForCurrentUser.appending(path: ".sukkiri", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -31,13 +35,16 @@ enum ConfigurationLoader {
 
     static func load(from url: URL) throws -> DeskConfiguration {
         let source = try String(contentsOf: url, encoding: .utf8)
+        lastKnownText = source
         var placement = BarPlacement(position: .left, margin: 4, offset: nil)
         // Sem a chave behavior (ou com valor inválido), a barra fica sempre visível.
         var behavior: BarBehavior = .floating
+        var width = 40.0
         var groups: [AppGroup] = []
         var groupID: String?
         var groupName: String?
         var groupIcon: String?
+        var groupColor: GroupColor?
         var apps: [DeskApp] = []
         var isInApps = false
         var appName: String?
@@ -50,9 +57,11 @@ enum ConfigurationLoader {
         func finishGroup() {
             finishApp()
             if let groupID, let groupName {
-                groups.append(AppGroup(id: groupID, name: groupName, icon: groupIcon ?? "square.grid.2x2", apps: apps))
+                // Sem `color`, cada grupo pega a próxima cor da lista, para grupos vizinhos ficarem diferentes.
+                let color = groupColor ?? GroupColor.allCases[groups.count % GroupColor.allCases.count]
+                groups.append(AppGroup(id: groupID, name: groupName, icon: groupIcon ?? "square.grid.2x2", color: color, apps: apps))
             }
-            groupID = nil; groupName = nil; groupIcon = nil; apps = []; isInApps = false
+            groupID = nil; groupName = nil; groupIcon = nil; groupColor = nil; apps = []; isInApps = false
         }
 
         for raw in source.split(whereSeparator: \.isNewline) {
@@ -64,6 +73,8 @@ enum ConfigurationLoader {
                 placement.margin = max(0, Double(value(after: "margin:", in: line)) ?? 4)
             } else if line.hasPrefix("offset:") {
                 placement.offset = Double(value(after: "offset:", in: line))
+            } else if line.hasPrefix("width:") {
+                width = min(120, max(24, Double(value(after: "width:", in: line)) ?? 40))
             } else if line.hasPrefix("behavior:") {
                 behavior = BarBehavior(rawValue: value(after: "behavior:", in: line)) ?? .floating
             } else if line.hasPrefix("- id:") {
@@ -72,6 +83,8 @@ enum ConfigurationLoader {
                 groupName = value(after: "name:", in: line)
             } else if line.hasPrefix("icon:") && groupID != nil && !isInApps {
                 groupIcon = value(after: "icon:", in: line)
+            } else if line.hasPrefix("color:") && groupID != nil && !isInApps {
+                groupColor = GroupColor(rawValue: value(after: "color:", in: line))
             } else if line.hasPrefix("- app:") {
                 finishApp(); appName = value(after: "- app:", in: line)
             } else if line.hasPrefix("- bundle:") {
@@ -90,7 +103,7 @@ enum ConfigurationLoader {
         }
         finishGroup()
         guard !groups.isEmpty else { throw ConfigurationError.noGroups }
-        return DeskConfiguration(placement: placement, behavior: behavior, groups: groups)
+        return DeskConfiguration(placement: placement, behavior: behavior, width: width, groups: groups)
     }
 
     /// Grava a posição da barra no YAML, trocando só as chaves de topo e preservando o resto do arquivo.
@@ -109,7 +122,7 @@ enum ConfigurationLoader {
                 lines.insert("\(key): \(value)", at: lines.firstIndex(of: "groups:") ?? 0)
             }
         }
-        try lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
+        try write(lines.joined(separator: "\n"), to: url)
     }
 
     /// Move o app para o fim da lista `apps` do grupo de destino, editando só as linhas do app e preservando o resto do arquivo.
@@ -133,7 +146,7 @@ enum ConfigurationLoader {
         }
 
         guard let groupID else {
-            try lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
+            try write(lines.joined(separator: "\n"), to: url)
             return
         }
         guard let groupLine = lines.indices.first(where: { trimmed($0) == "- id: \(groupID)" }) else { return }
@@ -146,7 +159,7 @@ enum ConfigurationLoader {
             let base = String(repeating: " ", count: indent(groupLine) + 2)
             lines.insert(contentsOf: [base + "apps:", base + "  - \(bundleIdentifier)"], at: groupEnd)
         }
-        try lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
+        try write(lines.joined(separator: "\n"), to: url)
     }
 
     /// Nome que o Finder mostra para o app instalado (nome do arquivo, localizado e sem ".app").
@@ -156,9 +169,59 @@ enum ConfigurationLoader {
         return name.hasSuffix(".app") ? String(name.dropLast(4)) : name
     }
 
+    private static func write(_ text: String, to url: URL) throws {
+        try text.write(to: url, atomically: true, encoding: .utf8)
+        lastKnownText = text
+    }
+
     private static func format(_ number: Double) -> String { String(Int(number.rounded())) }
 
     private static func value(after prefix: String, in line: String) -> String {
         line.dropFirst(prefix.count).trimmingCharacters(in: .whitespaces).trimmingCharacters(in: CharacterSet(charactersIn: "\"'"))
+    }
+}
+
+/// Observa o YAML e avisa quando ele muda, inclusive quando o editor salva trocando o arquivo (gravação atômica).
+@MainActor
+final class ConfigurationWatcher {
+    private let url: URL
+    private let onChange: () -> Void
+    private var source: DispatchSourceFileSystemObject?
+    private var pending: DispatchWorkItem?
+
+    init(url: URL, onChange: @escaping () -> Void) {
+        self.url = url
+        self.onChange = onChange
+        arm()
+    }
+
+    private func arm() {
+        source?.cancel()
+        source = nil
+        let descriptor = open(url.path, O_EVTONLY)
+        guard descriptor >= 0 else {
+            // O arquivo pode estar sendo trocado neste instante: tenta de novo logo em seguida.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in MainActor.assumeIsolated { self?.arm() } }
+            return
+        }
+        let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: descriptor, eventMask: [.write, .extend, .delete, .rename], queue: .main)
+        source.setEventHandler { [weak self, weak source] in
+            MainActor.assumeIsolated {
+                guard let self, let source else { return }
+                if !source.data.isDisjoint(with: [.delete, .rename]) { self.arm() }
+                self.scheduleChange()
+            }
+        }
+        source.setCancelHandler { close(descriptor) }
+        source.resume()
+        self.source = source
+    }
+
+    /// Junta as várias notificações de um mesmo salvamento numa só.
+    private func scheduleChange() {
+        pending?.cancel()
+        let work = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.onChange() } }
+        pending = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: work)
     }
 }

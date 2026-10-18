@@ -18,6 +18,8 @@ struct BarPlacement: Equatable, Sendable {
 struct DeskConfiguration: Sendable {
     var placement: BarPlacement
     var behavior: BarBehavior
+    /// Largura do trilho, em pontos; os ícones se ajustam a ela.
+    var width: Double
     var groups: [AppGroup]
 }
 
@@ -25,7 +27,14 @@ struct AppGroup: Identifiable, Sendable {
     let id: String
     let name: String
     let icon: String
+    /// Cor de sistema que tinge levemente o contorno do grupo quando ele tem apps abertos.
+    let color: GroupColor
     var apps: [DeskApp]
+}
+
+/// Cores de sistema do macOS aceitas na chave `color` de um grupo.
+enum GroupColor: String, CaseIterable, Sendable {
+    case blue, orange, green, purple, pink, teal, yellow, indigo, mint, brown, red, cyan
 }
 
 struct DeskApp: Identifiable, Sendable {
