@@ -9,7 +9,15 @@ Sukkiri Desk é um app pessoal para macOS. Ele começa como um dock personalizad
 
 ## O que é
 
-O Sukkiri Desk é um app nativo para macOS que complementa ou substitui o Dock do sistema, feito para uso pessoal. Não será distribuído nem publicado na App Store.
+O Sukkiri Desk é um app nativo para macOS que complementa o Dock do sistema e organiza a experiência de uso da área de trabalho, feito para uso pessoal. Não será distribuído nem publicado na App Store.
+
+## Princípio de integração, não duplicação
+
+O Sukkiri Desk não pretende substituir ferramentas que já executam muito bem uma função específica. Sempre que fizer sentido, deve **integrar e orquestrar ferramentas existentes**, deixando que cada uma faça aquilo em que já é boa. A integração entre apps é desejável e bem-vinda.
+
+Por exemplo, o usuário poderá abrir um grupo de trabalho — como o grupo de programação — definido em uma configuração. Essa configuração poderá indicar quais apps abrir e como deseja que suas janelas sejam organizadas. O Sukkiri Desk deverá delegar o posicionamento das janelas ao Rectangle, que já oferece essa funcionalidade, em vez de criar um sistema próprio para competir com ele.
+
+A integração deve ser projetada conforme as possibilidades reais oferecidas por cada app externo; não se deve presumir que exista uma API ou mecanismo de automação adequado antes de investigá-lo.
 
 ## Por que existe
 
@@ -28,6 +36,7 @@ Já testei outros apps de dock e várias configurações. Nenhum chegou ao que e
 - **Janelas em primeiro lugar.** Chegar à janela certa importa mais que abrir o app.
 - **Configuração simples.** No início, um arquivo de configuração (JSON ou YAML) em vez de tela de preferências.
 - **Leve e nativo.** Binário compilado, baixo consumo de memória e CPU.
+- **Integração antes de reimplementação.** Preferir coordenar ferramentas existentes que já resolvam bem uma necessidade, em vez de duplicar suas funcionalidades no Sukkiri Desk.
 
 ## Decisões técnicas
 
