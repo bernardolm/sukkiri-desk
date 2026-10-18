@@ -1,0 +1,41 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+
+		A00000000000000000000001 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000011 /* AppDelegate.swift */; };
+		A00000000000000000000002 /* BarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000012 /* BarView.swift */; };
+		A00000000000000000000003 /* Configuration.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000013 /* Configuration.swift */; };
+		A00000000000000000000004 /* DockPanelController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000014 /* DockPanelController.swift */; };
+		A00000000000000000000005 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000015 /* Models.swift */; };
+		A00000000000000000000006 /* RunningApplications.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000016 /* RunningApplications.swift */; };
+		A00000000000000000000007 /* SukkiriDeskApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000017 /* SukkiriDeskApp.swift */; };
+		A00000000000000000000008 /* config.yaml in Resources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000018 /* config.yaml */; };
+		A00000000000000000000010 /* Sukkiri Desk.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Sukkiri Desk.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		A00000000000000000000011 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		A00000000000000000000012 /* BarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarView.swift; sourceTree = "<group>"; };
+		A00000000000000000000013 /* Configuration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Configuration.swift; sourceTree = "<group>"; };
+		A00000000000000000000014 /* DockPanelController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DockPanelController.swift; sourceTree = "<group>"; };
+		A00000000000000000000015 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		A00000000000000000000016 /* RunningApplications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunningApplications.swift; sourceTree = "<group>"; };
+		A00000000000000000000017 /* SukkiriDeskApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SukkiriDeskApp.swift; sourceTree = "<group>"; };
+		A00000000000000000000018 /* config.yaml */ = {isa = PBXFileReference; lastKnownFileType = text.yaml; path = config.yaml; sourceTree = "<group>"; };
+		A00000000000000000000019 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A00000000000000000000020 /* SukkiriDesk */ = {isa = PBXGroup; children = (A00000000000000000000011, A00000000000000000000012, A00000000000000000000013, A00000000000000000000014, A00000000000000000000015, A00000000000000000000016, A00000000000000000000017, A00000000000000000000018, A00000000000000000000019); path = SukkiriDesk; sourceTree = "<group>"; };
+		A00000000000000000000021 /* Products */ = {isa = PBXGroup; children = (A00000000000000000000010); name = Products; sourceTree = "<group>"; };
+		A00000000000000000000022 = {isa = PBXGroup; children = (A00000000000000000000020, A00000000000000000000021); sourceTree = "<group>"; };
+		A00000000000000000000030 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000001, A00000000000000000000002, A00000000000000000000003, A00000000000000000000004, A00000000000000000000005, A00000000000000000000006, A00000000000000000000007); runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000000031 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000008); runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000000040 /* Sukkiri Desk */ = {isa = PBXNativeTarget; buildConfigurationList = A00000000000000000000050; buildPhases = (A00000000000000000000030, A00000000000000000000031); buildRules = (); dependencies = (); name = "Sukkiri Desk"; productName = "Sukkiri Desk"; productReference = A00000000000000000000010; productType = "com.apple.product-type.application"; };
+		A00000000000000000000041 /* Project object */ = {isa = PBXProject; attributes = { LastUpgradeCheck = 2700; }; buildConfigurationList = A00000000000000000000051; compatibilityVersion = "Xcode 16.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = A00000000000000000000022; productRefGroup = A00000000000000000000021; projectDirPath = ""; projectRoot = ""; targets = (A00000000000000000000040); };
+		A00000000000000000000050 = {isa = XCConfigurationList; buildConfigurations = (A00000000000000000000060, A00000000000000000000061); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A00000000000000000000051 = {isa = XCConfigurationList; buildConfigurations = (A00000000000000000000062, A00000000000000000000063); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A00000000000000000000060 = {isa = XCBuildConfiguration; buildSettings = { CODE_SIGNING_ALLOWED = NO; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = SukkiriDesk/Info.plist; MACOSX_DEPLOYMENT_TARGET = 27.0; MARKETING_VERSION = 0.0.1; PRODUCT_BUNDLE_IDENTIFIER = pro.loureiro.sukkiri-desk; PRODUCT_NAME = "Sukkiri Desk"; SDKROOT = macosx; SWIFT_VERSION = 6.0; }; name = Debug; };
+		A00000000000000000000061 = {isa = XCBuildConfiguration; buildSettings = { CODE_SIGNING_ALLOWED = NO; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = SukkiriDesk/Info.plist; MACOSX_DEPLOYMENT_TARGET = 27.0; MARKETING_VERSION = 0.0.1; PRODUCT_BUNDLE_IDENTIFIER = pro.loureiro.sukkiri-desk; PRODUCT_NAME = "Sukkiri Desk"; SDKROOT = macosx; SWIFT_VERSION = 6.0; }; name = Release; };
+		A00000000000000000000062 = {isa = XCBuildConfiguration; buildSettings = { }; name = Debug; };
+		A00000000000000000000063 = {isa = XCBuildConfiguration; buildSettings = { }; name = Release; };
+	};
+	rootObject = A00000000000000000000041 /* Project object */;
+}
