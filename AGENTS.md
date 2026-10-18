@@ -55,6 +55,7 @@ Fase de especificação. Ainda não há código. O próximo passo é responder �
 - Animações devem ser rápidas e com propósito; evite movimentos lentos ou só decorativos.
 - Não use APIs privadas da Apple sem antes avisar o risco e pedir confirmação.
 - Mudanças de comportamento, hipóteses e sugestões devem ser registradas no repositório, no documento apropriado. Criar ADR somente sob pedido expresso do Bernardo.
+- Tudo que o Bernardo pedir para ser feito deve ser documentado no repositório junto com a implementação (comportamento do app em `docs/especificacao.md`; engenharia em `plans/`), na mesma leva de mudanças.
 
 ## Git
 
