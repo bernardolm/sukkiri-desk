@@ -1,4 +1,4 @@
-# PLAN-001: primeira versão compilável do Sukkiri Desk
+# PLAN-001: v0.0.1 compilável do Sukkiri Desk
 
 Plano para construir a primeira versão do Sukkiri Desk: engenharia e arquitetura do app para macOS em Swift.
 
@@ -6,7 +6,7 @@ Contexto do produto, hipóteses e sugestões ficam em [`docs/visao.md`](../docs/
 
 ## Objetivo
 
-Gerar uma versão **compilada, instalável, utilizável e testável** do app.
+Gerar a versão **0.0.1**, compilada, instalável, utilizável e testável do app.
 
 ## Pré-requisitos
 
@@ -59,7 +59,7 @@ Gerar uma versão **compilada, instalável, utilizável e testável** do app.
 
 ### 2. Módulos
 Rascunho a validar, a partir das APIs listadas no `docs/visao.md`:
-- [ ] **Configuração**: lê o arquivo de configuração (JSON ou YAML, a decidir), com grupos, apps fixados e posição da barra. O padrão inicial é o limite esquerdo da tela.
+- [ ] **Configuração**: lê e grava `~/.sukkiri/config.yaml`, com grupos (e seus ícones), apps fixados, posição, margem, deslocamento e comportamento da barra. O padrão inicial é o limite esquerdo da tela, com ocultação automática.
 - [ ] **Apps em execução**: observa o `NSWorkspace` (abertura, fechamento, ativação).
 - [ ] **Janelas**: lista e foca janelas via Acessibilidade (`AXUIElement`, `AXRaise`) e `CGWindowListCopyWindowInfo`. Entra nesta primeira versão só se a especificação incluir a lista de janelas.
 - [ ] **Permissões**: verifica e solicita Acessibilidade, com mensagem clara ao usuário.

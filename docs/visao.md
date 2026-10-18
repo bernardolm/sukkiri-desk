@@ -46,7 +46,7 @@ Já testei outros apps de dock e várias configurações. Nenhum chegou ao que e
 
 - **Movimento rápido e com propósito.** Animações são bem-vindas quando curtas e úteis (dar feedback, orientar o olhar). Nada de efeitos lentos ou só decorativos.
 - **Janelas em primeiro lugar.** Chegar à janela certa importa mais que abrir o app.
-- **Configuração simples.** No início, um arquivo de configuração (JSON ou YAML) em vez de tela de preferências.
+- **Configuração simples.** No início, um arquivo YAML em `~/.sukkiri/config.yaml` em vez de tela de preferências.
 - **Leve e nativo.** Binário compilado, baixo consumo de memória e CPU.
 - **UI nativa do macOS.** Usar componentes, design system, estilo e padrões visuais nativos do macOS. Qualquer desvio deve ser pedido expressamente antes de ser adotado.
 - **Integração antes de reimplementação.** Preferir coordenar ferramentas existentes que já resolvam bem uma necessidade, em vez de duplicar suas funcionalidades no Sukkiri Desk.
@@ -111,6 +111,8 @@ Enquanto o conceito estiver em validação, o Sukkiri Desk deve conviver com o D
 - Clique abre o app ou traz o app para frente.
 - Grupos e apps fixados definidos em arquivo de configuração.
 
+As definições concretas para a primeira versão compilável estão em [`especificacao.md`](especificacao.md).
+
 ### V2: janelas proposta
 - Ao clicar (ou passar o mouse, a decidir) em um app, mostrar a lista das janelas abertas com o título.
 - Escolher a janela leva o foco direto para ela.
@@ -134,10 +136,8 @@ O app poderá futuramente integrar-se a devices USB como mini keyboards e keypad
 - Tela de preferências.
 - Integração com Spaces, se valer o risco das APIs privadas.
 
-## Em aberto (a definir na especificação)
+## Em aberto para versões posteriores
 
-- Quais grupos e quais apps em cada um?
-- Apps abertos que não estão em nenhum grupo: onde aparecem?
 - Lista de janelas: abre com clique, com hover ou com os dois?
 - Formato da lista de janelas: só títulos, títulos com miniatura ou grade de miniaturas?
 - Quais widgets entram na V3?
