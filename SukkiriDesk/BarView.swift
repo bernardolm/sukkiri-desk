@@ -41,7 +41,7 @@ struct MoveAppAction: Equatable {
 
 extension EnvironmentValues {
     @Entry var moveApp = MoveAppAction()
-    @Entry var barMetrics = BarMetrics(width: 40)
+    @Entry var barMetrics = BarMetrics(width: 40, gap: 0)
 }
 
 /// Medidas da barra derivadas da largura do trilho (`width` no YAML): o ícone do app ocupa o espaço que sobra dentro do trilho e do contorno do grupo, e o ícone do grupo tem cerca de metade do tamanho dele.
@@ -53,8 +53,11 @@ struct BarMetrics: Equatable {
     let stripAppFrame: CGFloat
     let groupFrame: CGFloat
     let groupFont: CGFloat
+    /// Vão entre o trilho e a faixa (`gap` no YAML).
+    let stripGap: CGFloat
 
-    init(width: Double) {
+    init(width: Double, gap: Double) {
+        stripGap = CGFloat(gap)
         appFrame = CGFloat(width) - 2 * railPadding - 2 * contourPadding
         stripAppFrame = appFrame * 4
         groupFrame = (appFrame * 0.55).rounded()
@@ -75,6 +78,11 @@ struct BarView: View {
 
     private var isVertical: Bool { state.position == .left || state.position == .right }
 
+    /// Lado da faixa que fica virado para o trilho.
+    private var gapEdge: Edge.Set {
+        switch state.position { case .left: .leading; case .right: .trailing; case .top: .top; case .bottom: .bottom }
+    }
+
     private var edgeAlignment: Alignment {
         switch state.position { case .left: .leading; case .right: .trailing; case .top: .top; case .bottom: .bottom }
     }
@@ -89,8 +97,9 @@ struct BarView: View {
     }
 
     var body: some View {
-        GlassEffectContainer(spacing: 6) {
-            stack(spacing: 6, crossAlignment: .leading) {
+        // O vão entre o trilho e a faixa (`gap`) é feito pela própria faixa, com um fundo quase invisível: área totalmente transparente deixaria o mouse "sair" da barra no caminho do ícone do grupo até a faixa, e a faixa se fecharia.
+        GlassEffectContainer(spacing: 0) {
+            stack(spacing: 0, crossAlignment: .leading) {
                 if state.position == .right || state.position == .bottom { strip }
                 rail
                 if state.position == .left || state.position == .top { strip }
@@ -135,6 +144,8 @@ struct BarView: View {
                 .background(WindowDragArea())
                 .glassEffect(.regular, in: .rect(cornerRadius: 14))
                 .onGeometryChange(for: CGFloat.self) { [isVertical] in isVertical ? $0.size.height : $0.size.width } action: { stripLength = $0 }
+                .padding(gapEdge, metrics.stripGap)
+                .background(Color.black.opacity(metrics.stripGap > 0 ? 0.01 : 0))
                 .padding(isVertical ? .top : .leading, stripOffset(for: group))
         }
     }

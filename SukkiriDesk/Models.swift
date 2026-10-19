@@ -20,6 +20,8 @@ struct DeskConfiguration: Sendable {
     var behavior: BarBehavior
     /// Largura do trilho, em pontos; os ícones se ajustam a ela.
     var width: Double
+    /// Distância, em pontos, entre o trilho e a faixa do grupo aberto.
+    var gap: Double
     var groups: [AppGroup]
 }
 

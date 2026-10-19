@@ -41,7 +41,7 @@ final class DockPanelController {
             state: state,
             onMoveApp: { [weak self] in self?.moveApp($0, to: $1) },
             onRemoveApp: { [weak self] in self?.removeApp($0) },
-            metrics: BarMetrics(width: configuration.width)
+            metrics: BarMetrics(width: configuration.width, gap: configuration.gap)
         ) { [weak self] in self?.updateFrame() })
         panel.isFloatingPanel = behavior != .normal
         panel.level = behavior == .normal ? .normal : .floating

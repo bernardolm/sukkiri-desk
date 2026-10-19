@@ -7,6 +7,8 @@ position: left
 margin: 4
 # width: largura do trilho, em pontos (de 24 a 120); os ícones se ajustam a ela.
 width: 40
+# gap: distância, em pontos, entre o trilho e a faixa do grupo aberto (de 0 a 40). O vão segura o mouse, então atravessá-lo não fecha a faixa.
+gap: 0
 # behavior: autohide (aparece ao encostar o mouse na borda), floating (sempre por cima) ou normal (atrás das janelas). Sem esta chave, vale floating.
 behavior: autohide
 # Em cada grupo, icon é o nome de um SF Symbol; o nome do grupo e dos apps aparece ao passar o mouse.

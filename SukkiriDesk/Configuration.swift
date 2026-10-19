@@ -40,6 +40,7 @@ enum ConfigurationLoader {
         // Sem a chave behavior (ou com valor inválido), a barra fica sempre visível.
         var behavior: BarBehavior = .floating
         var width = 40.0
+        var gap = 0.0
         var groups: [AppGroup] = []
         var groupID: String?
         var groupName: String?
@@ -73,6 +74,8 @@ enum ConfigurationLoader {
                 placement.margin = max(0, Double(value(after: "margin:", in: line)) ?? 4)
             } else if line.hasPrefix("offset:") {
                 placement.offset = Double(value(after: "offset:", in: line))
+            } else if line.hasPrefix("gap:") {
+                gap = min(40, max(0, Double(value(after: "gap:", in: line)) ?? 0))
             } else if line.hasPrefix("width:") {
                 width = min(120, max(24, Double(value(after: "width:", in: line)) ?? 40))
             } else if line.hasPrefix("behavior:") {
@@ -103,7 +106,7 @@ enum ConfigurationLoader {
         }
         finishGroup()
         guard !groups.isEmpty else { throw ConfigurationError.noGroups }
-        return DeskConfiguration(placement: placement, behavior: behavior, width: width, groups: groups)
+        return DeskConfiguration(placement: placement, behavior: behavior, width: width, gap: gap, groups: groups)
     }
 
     /// Grava a posição da barra no YAML, trocando só as chaves de topo e preservando o resto do arquivo.
