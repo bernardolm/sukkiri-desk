@@ -333,14 +333,22 @@ private struct AppIconButton: View {
             moveTargets: otherGroups.map { ($0.id, $0.name, $0.icon) },
             open: { [runningApplications, app] in runningApplications.openOrActivate(app) },
             move: { move.perform(bundleIdentifier, $0) },
-            remove: { move.remove(bundleIdentifier) }
+            remove: { move.remove(bundleIdentifier) },
+            quitTitle: "Encerrar \(app.name)",
+            quit: runningApplications.isRunning(app) ? { [runningApplications, app] in runningApplications.quit(app) } : nil
         )
         .frame(width: side, height: side)
 
         if inStrip {
-            // Na faixa do grupo, o nome fica escrito logo abaixo do ícone (então não há rótulo flutuante), e só o app sob o mouse ganha um fundo branco, sem animação.
+            // Na faixa do grupo, o nome fica escrito logo abaixo do ícone (então não há rótulo flutuante), e só o ícone sob o mouse ganha um fundo branco, sem animação.
             VStack(spacing: 2) {
                 control
+                    .background {
+                        if isHovered {
+                            RoundedRectangle(cornerRadius: side * 0.22).fill(.white.opacity(0.45)).allowsHitTesting(false)
+                        }
+                    }
+                    .background(HoverTracker(text: "", inStrip: true) { isHovered = $0 })
                 Text(app.name)
                     .font(.system(size: 12))
                     .lineLimit(2)
@@ -348,14 +356,9 @@ private struct AppIconButton: View {
                     .frame(width: side, height: 32, alignment: .top)
             }
             .padding(.bottom, 4)
-            .background {
-                if isHovered {
-                    RoundedRectangle(cornerRadius: side * 0.2).fill(.white.opacity(0.45)).allowsHitTesting(false)
-                }
-            }
-            .background(HoverTracker(text: "", inStrip: true) { isHovered = $0 })
         } else {
-            control.background(HoverTracker(text: app.name, inStrip: false))
+            // No trilho, sem rótulo ao passar o mouse: passar o mouse no contorno do grupo já abre a faixa, que mostra os nomes.
+            control
         }
     }
 }
@@ -371,6 +374,9 @@ private struct AppIconControl: NSViewRepresentable {
     let open: () -> Void
     let move: (String) -> Void
     let remove: () -> Void
+    let quitTitle: String
+    /// Só existe quando o app está aberto.
+    let quit: (() -> Void)?
 
     func makeNSView(context: Context) -> AppIconView { AppIconView() }
 
@@ -382,6 +388,8 @@ private struct AppIconControl: NSViewRepresentable {
         view.open = open
         view.move = move
         view.remove = remove
+        view.quitTitle = quitTitle
+        view.quit = quit
         view.needsDisplay = true
     }
 }
@@ -394,6 +402,8 @@ private final class AppIconView: NSView, NSDraggingSource {
     var open: () -> Void = {}
     var move: (String) -> Void = { _ in }
     var remove: () -> Void = {}
+    var quitTitle = ""
+    var quit: (() -> Void)?
     private var mouseDownEvent: NSEvent?
     private var isPressed = false
 
@@ -462,10 +472,18 @@ private final class AppIconView: NSView, NSDraggingSource {
         let removeItem = NSMenuItem(title: "Remover da barra", action: #selector(removeFromBar), keyEquivalent: "")
         removeItem.target = self
         menu.addItem(removeItem)
+        if quit != nil {
+            menu.addItem(.separator())
+            let quitItem = NSMenuItem(title: quitTitle, action: #selector(quitApp), keyEquivalent: "")
+            quitItem.target = self
+            menu.addItem(quitItem)
+        }
         return menu
     }
 
     @objc private func removeFromBar() { remove() }
+
+    @objc private func quitApp() { quit?() }
 
     @objc private func moveToGroup(_ sender: NSMenuItem) {
         if let groupID = sender.representedObject as? String { move(groupID) }

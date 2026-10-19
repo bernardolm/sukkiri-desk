@@ -64,6 +64,11 @@ final class RunningApplications: ObservableObject {
         }
     }
 
+    /// Pede para o app encerrar, como "Encerrar" no Dock: o app pode perguntar sobre documentos não salvos.
+    func quit(_ app: DeskApp) {
+        NSRunningApplication.runningApplications(withBundleIdentifier: app.bundleIdentifier).forEach { $0.terminate() }
+    }
+
     private func refresh() {
         bundleIdentifiers = Set(NSWorkspace.shared.runningApplications.filter { !$0.isTerminated }.compactMap(\.bundleIdentifier))
     }
