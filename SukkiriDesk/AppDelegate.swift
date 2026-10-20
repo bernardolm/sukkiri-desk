@@ -6,8 +6,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var panelController: DockPanelController?
     private let runningApplications = RunningApplications()
     private var watcher: ConfigurationWatcher?
+    private var statusItem: NSStatusItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        installStatusItem()
         do {
             let url = try ConfigurationLoader.installDefaultConfigurationIfNeeded()
             let configuration = try ConfigurationLoader.load(from: url)
@@ -29,6 +31,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } catch {
             NSLog("Configuração inválida, mantida a anterior: %@", error.localizedDescription)
         }
+    }
+
+    /// Ícone na barra de status, que mostra que o app está ativo (ele não aparece no Dock). Provisório até haver um logo.
+    private func installStatusItem() {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        item.button?.image = NSImage(systemSymbolName: "tray.full", accessibilityDescription: "Sukkiri Desk")
+        item.button?.toolTip = "Sukkiri Desk"
+        let menu = NSMenu()
+        menu.addItem(NSMenuItem(title: "Encerrar Sukkiri Desk", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        item.menu = menu
+        statusItem = item
     }
 
     private func registerForLoginItem() {
