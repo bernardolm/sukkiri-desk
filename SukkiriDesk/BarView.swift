@@ -131,7 +131,7 @@ struct BarView: View {
         }
         .padding(metrics.railPadding)
         .background(WindowDragArea())
-        .glassEffect(.regular, in: .rect(cornerRadius: 14))
+        .glassEffect(.clear, in: .rect(cornerRadius: 14))
         .coordinateSpace(.named("rail"))
         .onGeometryChange(for: CGFloat.self) { [isVertical] in isVertical ? $0.size.height : $0.size.width } action: { railLength = $0 }
     }
@@ -142,7 +142,7 @@ struct BarView: View {
             ClosedAppsView(group: group, isVertical: !isVertical, runningApplications: runningApplications)
                 .padding(metrics.railPadding)
                 .background(WindowDragArea())
-                .glassEffect(.regular, in: .rect(cornerRadius: 14))
+                .glassEffect(.clear, in: .rect(cornerRadius: 14))
                 .onGeometryChange(for: CGFloat.self) { [isVertical] in isVertical ? $0.size.height : $0.size.width } action: { stripLength = $0 }
                 .padding(gapEdge, metrics.stripGap)
                 .background(Color.black.opacity(metrics.stripGap > 0 ? 0.01 : 0))
