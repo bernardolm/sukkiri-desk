@@ -23,23 +23,39 @@ struct DeskConfiguration: Sendable {
     /// Distância, em pontos, entre o trilho e a faixa do grupo aberto.
     var gap: Double
     var groups: [AppGroup]
-    /// Atalhos globais da seção `controls` do YAML.
-    var controls: [ControlBinding] = []
+    /// Seção `controls` do YAML.
+    var controls = ControlsConfiguration()
 }
 
-/// Comando do app acionado por um atalho global (ou por um botão de dispositivo configurado para enviar esse atalho).
-enum DeskCommand: Equatable, Sendable {
-    /// Volta uma janela na ordem de uso (potenciômetro para a esquerda).
-    case previousWindow
-    /// Avança uma janela na ordem de uso (potenciômetro para a direita).
-    case nextWindow
-    /// Exibe e esconde o app, em alternância.
-    case toggleApp(bundleIdentifier: String)
+/// Comando do app acionado por um atalho global (enviado, por exemplo, por um controle do SayoDevice). O valor bruto é a chave do YAML.
+enum DeskCommand: String, CaseIterable, Sendable {
+    /// Sobe na lista de apps abertos (direcional para cima).
+    case previousApp = "previous-app"
+    /// Desce na lista de apps abertos (direcional para baixo).
+    case nextApp = "next-app"
+    /// Janela anterior do app escolhido (direcional para a esquerda).
+    case previousWindow = "previous-window"
+    /// Próxima janela do app escolhido (direcional para a direita).
+    case nextWindow = "next-window"
+    /// Aba anterior do app escolhido (potenciômetro para a esquerda).
+    case previousTab = "previous-tab"
+    /// Próxima aba do app escolhido (potenciômetro para a direita).
+    case nextTab = "next-tab"
+    case button1 = "button-1"
+    case button2 = "button-2"
+
+    var isButton: Bool { self == .button1 || self == .button2 }
+    /// Comandos que enviam um atalho de teclado ao app escolhido, definível por app.
+    var sendsShortcut: Bool { isButton || self == .previousTab || self == .nextTab }
 }
 
-struct ControlBinding: Sendable {
-    let shortcut: KeyShortcut
-    let command: DeskCommand
+struct ControlsConfiguration: Sendable {
+    /// Tecla global que aciona cada comando.
+    var shortcuts: [DeskCommand: KeyShortcut] = [:]
+    /// Por bundle identifier: o atalho que cada botão (e, se o app não usar o padrão, cada troca de aba) envia ao app.
+    var apps: [String: [DeskCommand: KeyShortcut]] = [:]
+    /// App que cada botão exibe e esconde quando o app escolhido não tem atalho para ele.
+    var toggleApps: [DeskCommand: String] = [:]
 }
 
 struct AppGroup: Identifiable, Sendable {

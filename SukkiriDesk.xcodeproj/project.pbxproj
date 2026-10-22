@@ -12,7 +12,7 @@
 		A00000000000000000000005 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000015 /* Models.swift */; };
 		A00000000000000000000006 /* RunningApplications.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000016 /* RunningApplications.swift */; };
 		A0000000000000000000000A /* HotKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001A /* HotKeys.swift */; };
-		A0000000000000000000000B /* WindowSwitcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001B /* WindowSwitcher.swift */; };
+		A0000000000000000000000B /* AppSwitcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001B /* AppSwitcher.swift */; };
 		A0000000000000000000000C /* Commands.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000001C /* Commands.swift */; };
 		A00000000000000000000007 /* SukkiriDeskApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000017 /* SukkiriDeskApp.swift */; };
 		A00000000000000000000008 /* config.yaml in Resources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000018 /* config.yaml */; };
@@ -24,7 +24,7 @@
 		A00000000000000000000015 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		A00000000000000000000016 /* RunningApplications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunningApplications.swift; sourceTree = "<group>"; };
 		A0000000000000000000001A /* HotKeys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotKeys.swift; sourceTree = "<group>"; };
-		A0000000000000000000001B /* WindowSwitcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowSwitcher.swift; sourceTree = "<group>"; };
+		A0000000000000000000001B /* AppSwitcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSwitcher.swift; sourceTree = "<group>"; };
 		A0000000000000000000001C /* Commands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Commands.swift; sourceTree = "<group>"; };
 		A00000000000000000000017 /* SukkiriDeskApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SukkiriDeskApp.swift; sourceTree = "<group>"; };
 		A00000000000000000000018 /* config.yaml */ = {isa = PBXFileReference; lastKnownFileType = text.yaml; path = config.yaml; sourceTree = "<group>"; };

@@ -52,9 +52,11 @@ enum ConfigurationLoader {
         var isInApps = false
         var appName: String?
         var appBundle: String?
-        var controls: [ControlBinding] = []
+        var controls = ControlsConfiguration()
         var isInControls = false
-        var isInToggles = false
+        /// Bloco dentro de `controls` (`toggle-app` ou `apps`), com o recuo da linha que o abriu.
+        var controlBlock: (name: String, indent: Int)?
+        var controlApp: String?
 
         func shortcut(_ text: String, in line: String) throws -> KeyShortcut {
             guard let shortcut = KeyShortcut(text) else { throw ConfigurationError.invalidShortcut(line) }
@@ -81,22 +83,35 @@ enum ConfigurationLoader {
             // A seção `controls` vai até a próxima chave de topo (sem recuo).
             if !raw.hasPrefix(" ") && !raw.hasPrefix("\t") {
                 isInControls = line == "controls:"
-                isInToggles = false
+                controlBlock = nil
+                controlApp = nil
                 if isInControls { continue }
             }
             if isInControls {
-                if line.hasPrefix("previous-window:") {
-                    controls.append(ControlBinding(shortcut: try shortcut(value(after: "previous-window:", in: line), in: line), command: .previousWindow))
-                } else if line.hasPrefix("next-window:") {
-                    controls.append(ControlBinding(shortcut: try shortcut(value(after: "next-window:", in: line), in: line), command: .nextWindow))
-                } else if line == "toggle-app:" {
-                    isInToggles = true
-                } else if isInToggles, let colon = line.firstIndex(of: ":") {
-                    let key = String(line[..<colon]).trimmingCharacters(in: .whitespaces)
-                    let bundle = value(after: String(line[...colon]), in: line)
-                    guard !bundle.isEmpty else { throw ConfigurationError.invalidLine(line) }
-                    controls.append(ControlBinding(shortcut: try shortcut(key, in: line), command: .toggleApp(bundleIdentifier: bundle)))
-                } else { throw ConfigurationError.invalidLine(line) }
+                let indent = raw.prefix { $0 == " " }.count
+                if let block = controlBlock, indent <= block.indent { controlBlock = nil; controlApp = nil }
+                guard let colon = line.firstIndex(of: ":") else { throw ConfigurationError.invalidLine(line) }
+                let key = String(line[..<colon]).trimmingCharacters(in: .whitespaces).trimmingCharacters(in: CharacterSet(charactersIn: "\"'"))
+                let text = value(after: String(line[...colon]), in: line)
+                let command = DeskCommand(rawValue: key)
+                switch controlBlock?.name {
+                case nil:
+                    if text.isEmpty && (key == "toggle-app" || key == "apps") {
+                        controlBlock = (key, indent)
+                    } else if let command {
+                        controls.shortcuts[command] = try shortcut(text, in: line)
+                    } else { throw ConfigurationError.invalidLine(line) }
+                case "toggle-app":
+                    guard let command, command.isButton, !text.isEmpty else { throw ConfigurationError.invalidLine(line) }
+                    controls.toggleApps[command] = text
+                default:
+                    // Em `apps`, cada bundle identifier abre um bloco com os atalhos daquele app.
+                    if text.isEmpty {
+                        controlApp = key
+                    } else if let controlApp, let command, command.sendsShortcut {
+                        controls.apps[controlApp, default: [:]][command] = try shortcut(text, in: line)
+                    } else { throw ConfigurationError.invalidLine(line) }
+                }
                 continue
             }
             if line.hasPrefix("position:") {

@@ -14,16 +14,29 @@ behavior: autohide
 # Em cada grupo, icon é o nome de um SF Symbol; o nome do grupo e dos apps aparece ao passar o mouse.
 # color (opcional) tinge levemente o contorno do grupo quando ele tem apps abertos: blue, orange, green, purple, pink, teal, yellow, indigo, mint, brown, red ou cyan. Sem ela, cada grupo pega a próxima cor dessa lista.
 # Em apps, cada item é o bundle identifier do app; o nome vem do próprio app instalado (o mesmo do Finder).
-# controls: atalhos globais. O SayoDevice O3C++ envia essas teclas, configuradas no driver dele (sayodevice.com): potenciômetro para a esquerda e para a direita e os dois botões.
-# previous-window e next-window passam pelas janelas de todos os apps, da usada mais recentemente para a mais antiga; a janela escolhida vem para a frente 1 s depois de o giro parar.
-# toggle-app exibe e esconde o app em alternância (tecla: bundle identifier).
-# Teclas aceitas: f1 a f20, letras e números, com modificadores opcionais (cmd, ctrl, opt, shift), ex.: ctrl+opt+k.
+# controls: teclas globais que acionam comandos. O SayoDevice O3C++ envia essas teclas, configuradas no driver dele (sayodevice.com).
+# previous-app e next-app (direcional para cima e para baixo) andam na lista de apps abertos, do usado mais recentemente para o mais antigo, sem trazer o app para a frente.
+# Os outros comandos agem no app escolhido na lista (ou, sem a lista na tela, no app da frente) e o trazem para a frente:
+# previous-window e next-window (direcional para a esquerda e para a direita) trocam a janela do app; previous-tab e next-tab (potenciômetro) trocam a aba; button-1 e button-2 enviam o atalho definido para o app em apps.
+# Teclas aceitas: f1 a f20, letras, números, tab, space, return, esc, delete, setas (left, right, up, down), pageup, pagedown, home, end e [ ] - = , . / ; ' ` \, com modificadores opcionais (cmd, ctrl, opt, shift), ex.: ctrl+opt+k.
 controls:
-  previous-window: f16
-  next-window: f17
+  previous-app: shift+f16
+  next-app: shift+f17
+  previous-window: shift+f18
+  next-window: shift+f19
+  previous-tab: f16
+  next-tab: f17
+  button-1: f18
+  button-2: f19
+  # Sem atalho definido para o app escolhido, cada botão exibe e esconde, em alternância, este app.
   toggle-app:
-    f18: com.github.wez.wezterm
-    f19: com.google.Chrome
+    button-1: com.github.wez.wezterm
+    button-2: com.google.Chrome
+  # Por app: o atalho que cada botão envia e, se o app não usar ctrl+tab e ctrl+shift+tab, as teclas de troca de aba. Exemplo (descomente para usar):
+  apps:
+    # com.google.Chrome:
+    #   button-1: cmd+t
+    #   button-2: cmd+w
 groups:
   - id: dev
     name: Dev

@@ -1,7 +1,7 @@
 import AppKit
 import Carbon.HIToolbox
 
-/// Tecla com modificadores, no formato do YAML: modificadores opcionais e uma tecla, separados por "+" (ex.: `f18`, `ctrl+opt+k`).
+/// Tecla com modificadores, no formato do YAML: modificadores opcionais e uma tecla, separados por "+" (ex.: `f18`, `ctrl+opt+k`, `cmd+shift+]`).
 struct KeyShortcut: Hashable, Sendable {
     let keyCode: UInt32
     /// Modificadores no formato do Carbon (`cmdKey`, `optionKey`...).
@@ -24,6 +24,26 @@ struct KeyShortcut: Hashable, Sendable {
         self.modifiers = UInt32(modifiers)
     }
 
+    /// Modificadores no formato dos eventos de teclado do Quartz, para enviar o atalho a outro app.
+    var eventFlags: CGEventFlags {
+        var flags: CGEventFlags = []
+        if modifiers & UInt32(cmdKey) != 0 { flags.insert(.maskCommand) }
+        if modifiers & UInt32(controlKey) != 0 { flags.insert(.maskControl) }
+        if modifiers & UInt32(optionKey) != 0 { flags.insert(.maskAlternate) }
+        if modifiers & UInt32(shiftKey) != 0 { flags.insert(.maskShift) }
+        return flags
+    }
+
+    /// Envia o atalho ao processo (tecla pressionada e solta). Exige a permissão de Acessibilidade. A fonte de eventos própria evita misturar os modificadores que o dispositivo ainda estiver segurando.
+    func send(to pid: pid_t) {
+        let source = CGEventSource(stateID: .privateState)
+        for isDown in [true, false] {
+            guard let event = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(keyCode), keyDown: isDown) else { continue }
+            event.flags = eventFlags
+            event.postToPid(pid)
+        }
+    }
+
     private static let keyCodes: [String: Int] = [
         "f1": kVK_F1, "f2": kVK_F2, "f3": kVK_F3, "f4": kVK_F4, "f5": kVK_F5,
         "f6": kVK_F6, "f7": kVK_F7, "f8": kVK_F8, "f9": kVK_F9, "f10": kVK_F10,
@@ -37,6 +57,13 @@ struct KeyShortcut: Hashable, Sendable {
         "z": kVK_ANSI_Z,
         "0": kVK_ANSI_0, "1": kVK_ANSI_1, "2": kVK_ANSI_2, "3": kVK_ANSI_3, "4": kVK_ANSI_4,
         "5": kVK_ANSI_5, "6": kVK_ANSI_6, "7": kVK_ANSI_7, "8": kVK_ANSI_8, "9": kVK_ANSI_9,
+        "tab": kVK_Tab, "space": kVK_Space, "return": kVK_Return, "esc": kVK_Escape, "escape": kVK_Escape,
+        "delete": kVK_Delete, "forwarddelete": kVK_ForwardDelete,
+        "left": kVK_LeftArrow, "right": kVK_RightArrow, "up": kVK_UpArrow, "down": kVK_DownArrow,
+        "pageup": kVK_PageUp, "pagedown": kVK_PageDown, "home": kVK_Home, "end": kVK_End,
+        "[": kVK_ANSI_LeftBracket, "]": kVK_ANSI_RightBracket, "-": kVK_ANSI_Minus, "=": kVK_ANSI_Equal,
+        ",": kVK_ANSI_Comma, ".": kVK_ANSI_Period, "/": kVK_ANSI_Slash, ";": kVK_ANSI_Semicolon,
+        "'": kVK_ANSI_Quote, "`": kVK_ANSI_Grave, "\\": kVK_ANSI_Backslash,
     ]
 }
 

@@ -127,63 +127,41 @@ enum WindowControl {
         AXUIElementSetAttributeValue(window, kAXMinimizedAttribute as CFString, minimized as CFBoolean)
     }
 
-    /// Janelas comuns de todos os apps, da usada mais recentemente para a mais antiga: primeiro as que estão na tela, na ordem de empilhamento; depois as minimizadas e as de apps ocultos, na ordem em que os apps foram ativados. Janelas de outros Spaces ficam de fora.
-    static func recentWindows(appOrder: [pid_t]) -> [DeskWindow] {
+    /// Apps abertos com pelo menos uma janela comum, do usado mais recentemente para o mais antigo: primeiro o app da frente, depois os que têm janela na tela, na ordem de empilhamento, e por fim os que só têm janelas minimizadas, ocultas ou em outros Spaces, na ordem em que foram ativados.
+    static func recentApplications(appOrder: [pid_t]) -> [ListedApp] {
         let ownPID = ProcessInfo.processInfo.processIdentifier
         let applications = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular && !$0.isTerminated && $0.processIdentifier != ownPID }
-        // Empilhamento das janelas na tela, da frente para trás. Dono e posição não exigem a permissão de Gravação de Tela.
+        // Empilhamento das janelas na tela, da frente para trás. O dono da janela não exige a permissão de Gravação de Tela.
         let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
-        let stack: [(pid: pid_t, frame: CGRect)] = info.compactMap { entry in
-            guard entry[kCGWindowLayer as String] as? Int == 0,
-                  let pid = entry[kCGWindowOwnerPID as String] as? pid_t,
-                  let bounds = entry[kCGWindowBounds as String],
-                  let frame = CGRect(dictionaryRepresentation: bounds as! CFDictionary) else { return nil }
-            return (pid, frame)
+        var rank: [pid_t: Int] = [:]
+        for entry in info where entry[kCGWindowLayer as String] as? Int == 0 {
+            if let pid = entry[kCGWindowOwnerPID as String] as? pid_t, rank[pid] == nil { rank[pid] = rank.count }
         }
-        var matched = Set<Int>()
-        var onScreen: [(rank: Int, window: DeskWindow)] = []
-        var offScreen: [(rank: Int, window: DeskWindow)] = []
-        for application in applications {
-            let pid = application.processIdentifier
-            let appRank = appOrder.firstIndex(of: pid) ?? appOrder.count
-            for (order, element) in windows(of: pid).enumerated() {
-                let window = DeskWindow(element: element, application: application, title: string(kAXTitleAttribute, of: element) ?? "", isMinimized: isMinimized(element), isHidden: application.isHidden)
-                if window.isMinimized || window.isHidden {
-                    offScreen.append((appRank * 1000 + order, window))
-                } else if let frame = frame(of: element),
-                          let rank = stack.indices.first(where: { !matched.contains($0) && stack[$0].pid == pid && isSame(stack[$0].frame, frame) }) {
-                    // A Acessibilidade e o empilhamento não compartilham um identificador público de janela: o par é feito pelo dono, pela posição e pelo tamanho.
-                    matched.insert(rank)
-                    onScreen.append((rank, window))
-                }
+        if let front = NSWorkspace.shared.frontmostApplication { rank[front.processIdentifier] = -1 }
+        func order(_ pid: pid_t) -> Int { rank[pid] ?? 10_000 + (appOrder.firstIndex(of: pid) ?? appOrder.count) }
+        return applications
+            .compactMap { application in
+                let count = windows(of: application.processIdentifier).count
+                return count > 0 ? ListedApp(application: application, windowCount: count) : nil
             }
-        }
-        return (onScreen.sorted { $0.rank < $1.rank } + offScreen.sorted { $0.rank < $1.rank }).map(\.window)
+            .sorted { order($0.application.processIdentifier) < order($1.application.processIdentifier) }
     }
 
     /// Traz a janela para a frente: reexibe o app oculto, desminimiza a janela, a torna principal e ativa o app.
-    static func focus(_ window: DeskWindow) {
-        if window.application.isHidden { window.application.unhide() }
-        if isMinimized(window.element) { setMinimized(window.element, false) }
-        AXUIElementSetAttributeValue(window.element, kAXMainAttribute as CFString, kCFBooleanTrue)
-        AXUIElementSetAttributeValue(AXUIElementCreateApplication(window.application.processIdentifier), kAXFrontmostAttribute as CFString, kCFBooleanTrue)
-        AXUIElementPerformAction(window.element, kAXRaiseAction as CFString)
+    static func focus(_ window: AXUIElement, of application: NSRunningApplication) {
+        if application.isHidden { application.unhide() }
+        if isMinimized(window) { setMinimized(window, false) }
+        AXUIElementSetAttributeValue(window, kAXMainAttribute as CFString, kCFBooleanTrue)
+        AXUIElementSetAttributeValue(AXUIElementCreateApplication(application.processIdentifier), kAXFrontmostAttribute as CFString, kCFBooleanTrue)
+        AXUIElementPerformAction(window, kAXRaiseAction as CFString)
     }
 
-    /// Posição e tamanho da janela, em coordenadas de tela com origem no topo, as mesmas do `CGWindowListCopyWindowInfo`.
-    private static func frame(of window: AXUIElement) -> CGRect? {
-        var positionValue: CFTypeRef?, sizeValue: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(window, kAXPositionAttribute as CFString, &positionValue) == .success,
-              AXUIElementCopyAttributeValue(window, kAXSizeAttribute as CFString, &sizeValue) == .success,
-              let positionValue, let sizeValue,
-              CFGetTypeID(positionValue) == AXValueGetTypeID(), CFGetTypeID(sizeValue) == AXValueGetTypeID() else { return nil }
-        var position = CGPoint.zero, size = CGSize.zero
-        guard AXValueGetValue(positionValue as! AXValue, .cgPoint, &position), AXValueGetValue(sizeValue as! AXValue, .cgSize, &size) else { return nil }
-        return CGRect(origin: position, size: size)
-    }
-
-    private static func isSame(_ a: CGRect, _ b: CGRect) -> Bool {
-        abs(a.minX - b.minX) < 1 && abs(a.minY - b.minY) < 1 && abs(a.width - b.width) < 1 && abs(a.height - b.height) < 1
+    /// Traz o app para a frente: reexibe se estiver oculto, restaura uma janela se todas estiverem minimizadas e o ativa.
+    static func activate(_ application: NSRunningApplication) {
+        if application.isHidden { application.unhide() }
+        let windows = windows(of: application.processIdentifier)
+        if let first = windows.first, windows.allSatisfy(isMinimized) { setMinimized(first, false) }
+        AXUIElementSetAttributeValue(AXUIElementCreateApplication(application.processIdentifier), kAXFrontmostAttribute as CFString, kCFBooleanTrue)
     }
 
     private static func string(_ attribute: String, of element: AXUIElement) -> String? {

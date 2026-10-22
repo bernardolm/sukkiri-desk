@@ -1,26 +1,32 @@
 import AppKit
 
-/// Liga os atalhos da seção `controls` do YAML aos comandos do app. O dispositivo (por enquanto o SayoDevice O3C++) só precisa enviar essas teclas, configuradas no driver dele; nada aqui depende do modelo.
+/// Liga as teclas da seção `controls` do YAML aos comandos do app. O dispositivo (por enquanto o SayoDevice O3C++) só precisa enviar essas teclas, configuradas no driver dele; nada aqui depende do modelo.
 @MainActor
 final class CommandController {
-    private let switcher = WindowSwitcher()
+    private let switcher = AppSwitcher()
+    private let controls: ControlsConfiguration
     private let runningApplications: RunningApplications
     /// Chamado antes de cada comando: o Sukkiri perde o foco, então a faixa do grupo aberto se fecha.
     private let willPerform: () -> Void
 
-    init(bindings: [ControlBinding], runningApplications: RunningApplications, willPerform: @escaping () -> Void) {
+    /// Troca de aba padrão, que vale para a maioria dos apps com abas (navegadores, terminais, Finder).
+    private static let defaultShortcuts: [DeskCommand: KeyShortcut] = [
+        .previousTab: KeyShortcut("ctrl+shift+tab")!,
+        .nextTab: KeyShortcut("ctrl+tab")!,
+    ]
+
+    init(controls: ControlsConfiguration, runningApplications: RunningApplications, willPerform: @escaping () -> Void) {
+        self.controls = controls
         self.runningApplications = runningApplications
         self.willPerform = willPerform
-        for binding in bindings {
-            let command = binding.command
-            if !HotKeyCenter.shared.register(binding.shortcut, action: { [weak self] in self?.perform(command) }) {
-                NSLog("Não foi possível registrar o atalho do comando %@ (já usado por outro app?)", String(describing: command))
+        for command in DeskCommand.allCases {
+            guard let shortcut = controls.shortcuts[command] else { continue }
+            if !HotKeyCenter.shared.register(shortcut, action: { [weak self] in self?.perform(command) }) {
+                NSLog("Não foi possível registrar o atalho de %@ (já usado por outro app?)", command.rawValue)
             }
         }
-        // Passar pelas janelas exige a permissão de Acessibilidade; pedir logo ao abrir evita que o primeiro giro não faça nada.
-        if bindings.contains(where: { $0.command == .previousWindow || $0.command == .nextWindow }) && !WindowControl.isTrusted {
-            WindowControl.requestPermissionOnce()
-        }
+        // A lista de apps, as janelas e o envio de atalhos exigem a permissão de Acessibilidade; pedir logo ao abrir evita que o primeiro uso não faça nada.
+        if !controls.shortcuts.isEmpty && !WindowControl.isTrusted { WindowControl.requestPermissionOnce() }
     }
 
     func close() {
@@ -30,10 +36,43 @@ final class CommandController {
 
     private func perform(_ command: DeskCommand) {
         willPerform()
+        guard WindowControl.isTrusted else {
+            WindowControl.requestPermissionOnce()
+            // Sem a permissão, só a alternância de apps dos botões funciona.
+            if let bundleIdentifier = controls.toggleApps[command] { runningApplications.toggle(bundleIdentifier) }
+            return
+        }
         switch command {
-        case .previousWindow: switcher.step(-1)
-        case .nextWindow: switcher.step(1)
-        case .toggleApp(let bundleIdentifier): runningApplications.toggle(bundleIdentifier)
+        case .previousApp: switcher.moveSelection(-1)
+        case .nextApp: switcher.moveSelection(1)
+        case .previousWindow, .nextWindow:
+            guard let app = switcher.takeTarget() else { return }
+            switcher.stepWindow(command == .nextWindow ? 1 : -1, of: app)
+        case .previousTab, .nextTab, .button1, .button2:
+            let app = switcher.takeTarget()
+            if let app, let shortcut = app.bundleIdentifier.flatMap({ controls.apps[$0]?[command] }) ?? Self.defaultShortcuts[command] {
+                send(shortcut, to: app)
+            } else if let bundleIdentifier = controls.toggleApps[command] {
+                runningApplications.toggle(bundleIdentifier)
+            }
+        }
+    }
+
+    /// Traz o app para a frente, se preciso, e só então envia o atalho, para ele cair na janela certa.
+    private func send(_ shortcut: KeyShortcut, to app: NSRunningApplication) {
+        let pid = app.processIdentifier
+        guard NSWorkspace.shared.frontmostApplication?.processIdentifier != pid || app.isHidden else {
+            shortcut.send(to: pid)
+            return
+        }
+        WindowControl.activate(app)
+        Task {
+            // Espera a ativação por até meio segundo.
+            for _ in 0..<25 {
+                if NSWorkspace.shared.frontmostApplication?.processIdentifier == pid { break }
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+            shortcut.send(to: pid)
         }
     }
 }
