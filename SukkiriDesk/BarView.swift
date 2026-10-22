@@ -134,7 +134,7 @@ struct BarView: View {
         }
         .padding(metrics.railPadding)
         .background(WindowDragArea())
-        .glassEffect(.clear, in: .rect(cornerRadius: 14))
+        .glassEffect(barGlass, in: .rect(cornerRadius: 14))
         .coordinateSpace(.named("rail"))
         .onGeometryChange(for: CGFloat.self) { [isVertical] in isVertical ? $0.size.height : $0.size.width } action: { railLength = $0 }
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { state.railRect = $0 }
@@ -146,7 +146,7 @@ struct BarView: View {
             ClosedAppsView(group: group, isVertical: !isVertical, runningApplications: runningApplications)
                 .padding(metrics.railPadding)
                 .background(WindowDragArea())
-                .glassEffect(.clear, in: .rect(cornerRadius: 14))
+                .glassEffect(barGlass, in: .rect(cornerRadius: 14))
                 .onGeometryChange(for: CGFloat.self) { [isVertical] in isVertical ? $0.size.height : $0.size.width } action: { stripLength = $0 }
                 .padding(gapEdge, metrics.stripGap)
                 .background(Color.black.opacity(metrics.stripGap > 0 ? 0.01 : 0))
@@ -259,6 +259,9 @@ extension GroupColor {
         }
     }
 }
+
+/// Vidro do trilho e da faixa: a variante `.clear` sozinha some sobre o fundo, e a `.regular` fica quase opaca; um tom leve da cor de fundo de janela dá corpo ao vidro sem tirar a transparência.
+private let barGlass = Glass.clear.tint(Color(nsColor: .windowBackgroundColor).opacity(0.3))
 
 /// Fundo do contorno do grupo: tom leve da cor do grupo sobre o fundo neutro, para diferenciar os grupos.
 private struct GroupTint: View {
