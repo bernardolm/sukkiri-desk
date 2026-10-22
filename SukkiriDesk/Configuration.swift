@@ -2,11 +2,13 @@ import AppKit
 
 enum ConfigurationError: LocalizedError {
     case invalidLine(String)
+    case invalidShortcut(String)
     case noGroups
 
     var errorDescription: String? {
         switch self {
         case .invalidLine(let line): "Linha YAML não reconhecida: \(line)"
+        case .invalidShortcut(let line): "Atalho não reconhecido: \(line)"
         case .noGroups: "A configuração não contém grupos."
         }
     }
@@ -50,6 +52,14 @@ enum ConfigurationLoader {
         var isInApps = false
         var appName: String?
         var appBundle: String?
+        var controls: [ControlBinding] = []
+        var isInControls = false
+        var isInToggles = false
+
+        func shortcut(_ text: String, in line: String) throws -> KeyShortcut {
+            guard let shortcut = KeyShortcut(text) else { throw ConfigurationError.invalidShortcut(line) }
+            return shortcut
+        }
 
         func finishApp() {
             if let appBundle { apps.append(DeskApp(name: appName ?? displayName(for: appBundle), bundleIdentifier: appBundle)) }
@@ -68,6 +78,27 @@ enum ConfigurationLoader {
         for raw in source.split(whereSeparator: \.isNewline) {
             let line = raw.trimmingCharacters(in: .whitespaces)
             guard !line.isEmpty, !line.hasPrefix("#") else { continue }
+            // A seção `controls` vai até a próxima chave de topo (sem recuo).
+            if !raw.hasPrefix(" ") && !raw.hasPrefix("\t") {
+                isInControls = line == "controls:"
+                isInToggles = false
+                if isInControls { continue }
+            }
+            if isInControls {
+                if line.hasPrefix("previous-window:") {
+                    controls.append(ControlBinding(shortcut: try shortcut(value(after: "previous-window:", in: line), in: line), command: .previousWindow))
+                } else if line.hasPrefix("next-window:") {
+                    controls.append(ControlBinding(shortcut: try shortcut(value(after: "next-window:", in: line), in: line), command: .nextWindow))
+                } else if line == "toggle-app:" {
+                    isInToggles = true
+                } else if isInToggles, let colon = line.firstIndex(of: ":") {
+                    let key = String(line[..<colon]).trimmingCharacters(in: .whitespaces)
+                    let bundle = value(after: String(line[...colon]), in: line)
+                    guard !bundle.isEmpty else { throw ConfigurationError.invalidLine(line) }
+                    controls.append(ControlBinding(shortcut: try shortcut(key, in: line), command: .toggleApp(bundleIdentifier: bundle)))
+                } else { throw ConfigurationError.invalidLine(line) }
+                continue
+            }
             if line.hasPrefix("position:") {
                 placement.position = BarPosition(rawValue: value(after: "position:", in: line)) ?? .left
             } else if line.hasPrefix("margin:") {
@@ -106,7 +137,7 @@ enum ConfigurationLoader {
         }
         finishGroup()
         guard !groups.isEmpty else { throw ConfigurationError.noGroups }
-        return DeskConfiguration(placement: placement, behavior: behavior, width: width, gap: gap, groups: groups)
+        return DeskConfiguration(placement: placement, behavior: behavior, width: width, gap: gap, groups: groups, controls: controls)
     }
 
     /// Grava a posição da barra no YAML, trocando só as chaves de topo e preservando o resto do arquivo.

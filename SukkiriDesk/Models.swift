@@ -23,6 +23,23 @@ struct DeskConfiguration: Sendable {
     /// Distância, em pontos, entre o trilho e a faixa do grupo aberto.
     var gap: Double
     var groups: [AppGroup]
+    /// Atalhos globais da seção `controls` do YAML.
+    var controls: [ControlBinding] = []
+}
+
+/// Comando do app acionado por um atalho global (ou por um botão de dispositivo configurado para enviar esse atalho).
+enum DeskCommand: Equatable, Sendable {
+    /// Volta uma janela na ordem de uso (potenciômetro para a esquerda).
+    case previousWindow
+    /// Avança uma janela na ordem de uso (potenciômetro para a direita).
+    case nextWindow
+    /// Exibe e esconde o app, em alternância.
+    case toggleApp(bundleIdentifier: String)
+}
+
+struct ControlBinding: Sendable {
+    let shortcut: KeyShortcut
+    let command: DeskCommand
 }
 
 struct AppGroup: Identifiable, Sendable {

@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let runningApplications = RunningApplications()
     private var watcher: ConfigurationWatcher?
     private var statusItem: NSStatusItem?
+    private var commandController: CommandController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         installStatusItem()
@@ -14,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let url = try ConfigurationLoader.installDefaultConfigurationIfNeeded()
             let configuration = try ConfigurationLoader.load(from: url)
             panelController = DockPanelController(configuration: configuration, configurationURL: url, runningApplications: runningApplications)
+            startCommands(configuration)
             watcher = ConfigurationWatcher(url: url) { [weak self] in self?.reloadConfiguration(from: url) }
         } catch {
             presentConfigurationError(error)
@@ -28,8 +30,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let configuration = try ConfigurationLoader.load(from: url)
             panelController?.close()
             panelController = DockPanelController(configuration: configuration, configurationURL: url, runningApplications: runningApplications)
+            commandController?.close()
+            startCommands(configuration)
         } catch {
             NSLog("Configuração inválida, mantida a anterior: %@", error.localizedDescription)
+        }
+    }
+
+    /// Atalhos globais da seção `controls` (enviados, por exemplo, pelo potenciômetro e pelos botões do SayoDevice). Acionar um deles fecha a faixa do grupo aberto.
+    private func startCommands(_ configuration: DeskConfiguration) {
+        commandController = CommandController(bindings: configuration.controls, runningApplications: runningApplications) { [weak self] in
+            self?.panelController?.closeStrip()
         }
     }
 

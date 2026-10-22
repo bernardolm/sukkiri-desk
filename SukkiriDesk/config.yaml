@@ -14,6 +14,16 @@ behavior: autohide
 # Em cada grupo, icon é o nome de um SF Symbol; o nome do grupo e dos apps aparece ao passar o mouse.
 # color (opcional) tinge levemente o contorno do grupo quando ele tem apps abertos: blue, orange, green, purple, pink, teal, yellow, indigo, mint, brown, red ou cyan. Sem ela, cada grupo pega a próxima cor dessa lista.
 # Em apps, cada item é o bundle identifier do app; o nome vem do próprio app instalado (o mesmo do Finder).
+# controls: atalhos globais. O SayoDevice O3C++ envia essas teclas, configuradas no driver dele (sayodevice.com): potenciômetro para a esquerda e para a direita e os dois botões.
+# previous-window e next-window passam pelas janelas de todos os apps, da usada mais recentemente para a mais antiga; a janela escolhida vem para a frente 1 s depois de o giro parar.
+# toggle-app exibe e esconde o app em alternância (tecla: bundle identifier).
+# Teclas aceitas: f1 a f20, letras e números, com modificadores opcionais (cmd, ctrl, opt, shift), ex.: ctrl+opt+k.
+controls:
+  previous-window: f16
+  next-window: f17
+  toggle-app:
+    f18: com.github.wez.wezterm
+    f19: com.google.Chrome
 groups:
   - id: dev
     name: Dev
