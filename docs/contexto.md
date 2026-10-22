@@ -13,6 +13,10 @@ No uso do computador, perde-se foco, concentração e calma quando:
 - fica a impressão de que as coisas estão fora do lugar;
 - há informação demais ao mesmo tempo, útil ou não (excesso de estímulos visuais e sensoriais).
 
+### Controle pelo SayoDevice O3C++
+
+O Bernardo quer chegar à janela certa sem tirar a mão do lugar, usando o keypad SayoDevice O3C++ que ele já tem: o potenciômetro como um Alt+Tab que passa por cada janela de cada app, e os botões para mostrar e esconder, em alternância, o terminal (WezTerm) e o Chrome, os apps a que ele mais volta. É a mesma ideia de "janelas em primeiro lugar" da visão, levada para um dispositivo físico. Ele também quer usar o visor do keypad para mostrar a lista de janelas, o uso do sistema, a data e a hora, ou só o nome do app; isso depende de estudar o protocolo do dispositivo (registro em `docs/visao.md`).
+
 ## Propósito
 
 Deixar a área de trabalho do macOS arrumada e funcional. O objetivo **não** é organizar para abrir espaço vazio. É organizar para:

@@ -36,16 +36,29 @@ Disponibilizar uma barra vertical nativa do macOS para abrir e ativar apps agrup
 - Comportamento padrão `autohide`: a barra fica oculta e aparece quando o mouse encosta na borda da tela, sumindo de novo logo depois que o mouse sai dela. Assim ela não esconde as janelas que estão por trás. Alternativas configuráveis: `floating` (sempre por cima) e `normal` (no nível das janelas comuns, atrás delas). Se a chave `behavior` não existir (ou estiver comentada) no YAML, vale `floating`, a barra sempre visível; antes o padrão nesse caso era `autohide`, o que fazia a barra continuar se escondendo com a chave comentada. O `config.yaml` distribuído continua trazendo `behavior: autohide` explícito.
 - Um app troca de grupo quando seu ícone é arrastado (do trilho ou da faixa) e solto sobre o ícone ou o contorno do grupo de destino. Durante o arraste, o grupo sob o mouse ganha destaque na cor de realce do sistema. O app vai para o fim da lista do novo grupo, e a mudança é gravada na hora no YAML, alterando só a linha do app e preservando o resto do arquivo. Grupos sem apps não aparecem e, por isso, não recebem apps arrastados; se o último app sair de um grupo, o grupo some da barra. Com o botão do mouse pressionado, a ocultação automática fica suspensa.
 - Clicar com o botão direito no ícone de um app abre um menu nativo com "Mover para", que lista todos os grupos do YAML (com ícone e nome), inclusive os vazios que não aparecem na barra, menos o grupo atual do app. Ao escolher um grupo, o app passa a ser exibido nele, e a mudança é gravada no YAML do mesmo jeito que no arraste. É assim que um app chega a um grupo que não está sendo exibido.
-- A faixa horizontal aberta se fecha quando o foco sai da barra: clique fora dela (em qualquer app ou na mesa) ou outro app ativado sem ser pela barra (Cmd+Tab, Dock, clique numa janela). Abrir ou ativar um app pela própria faixa não a fecha, para dar para abrir vários apps do grupo em sequência.
+- A faixa horizontal aberta se fecha em qualquer perda de foco da barra: mouse fora do trilho e da faixa, clique fora deles (em qualquer app ou na mesa), outro app ativado sem ser pela barra (Cmd+Tab, Dock, clique numa janela), um atalho global da seção `controls` (potenciômetro ou botões do SayoDevice), troca de Space, tela desligada, repouso ou sessão bloqueada. Abrir ou ativar um app pela própria faixa, com o mouse ainda sobre ela, não a fecha, para dar para abrir vários apps do grupo em sequência. Antes, a perda de foco se limitava ao clique fora e à ativação de outro app; o Bernardo pediu que qualquer perda de foco fechasse a faixa.
+- O "mouse fora" considera só as áreas visíveis do trilho e da faixa (com o vão do `gap`), e é conferido a cada movimento do mouse, além da saída da área de rastreamento da barra. Antes valia só essa saída, e às vezes a faixa ficava aberta com o mouse já fora dela: a saída não chegava ou chegava com o botão pressionado, e a área transparente do painel em volta da faixa contava como "dentro". Era preciso voltar ao contorno do grupo e sair de novo para ela fechar.
 - Se o app estiver aberto, o mesmo menu termina, depois de um separador, com "Encerrar <nome do app>", que encerra o app como o "Encerrar" do Dock (o app pode perguntar sobre documentos não salvos). Para apps fechados, essa opção não aparece.
 - O mesmo menu tem "Remover da barra", abaixo de um separador. O app sai da barra na hora, e a linha dele é apagada do YAML, sem confirmação; para trazê-lo de volta, basta adicionar o bundle identifier ao YAML de novo. Se o grupo ficar sem apps, ele deixa de aparecer.
 - O ícone de app, o arraste de troca de grupo, o menu do botão direito e o arraste da barra são feitos em AppKit (views que aceitam o primeiro clique), porque o painel nunca fica ativo e, nele, os gestos de arraste do SwiftUI (`.draggable`) e o arraste pelo fundo da janela não respondiam. Os destinos de soltura continuam em SwiftUI (`dropDestination`).
 - A barra pode ser arrastada com o mouse pelas áreas sem ícone. Ao soltar, ela encosta na borda mais próxima e a nova posição (`position`, `margin` e `offset`) é gravada automaticamente no YAML.
-- A configuração fica em `~/.sukkiri/config.yaml` e define grupos, ícones dos grupos, apps, posição, margem, deslocamento e comportamento da barra. Tudo que se tornar configurável nesta fase vai para esse arquivo.
+- A configuração fica em `~/.sukkiri/config.yaml` e define grupos, ícones dos grupos, apps, posição, margem, deslocamento e comportamento da barra, além dos atalhos globais (`controls`). Tudo que se tornar configurável nesta fase vai para esse arquivo.
 - O app recarrega a configuração sozinho sempre que o `~/.sukkiri/config.yaml` muda fora dele (editado e salvo em qualquer editor): a barra é recriada com as novas definições, cerca de 0,15 s depois de salvar, tempo para juntar as várias notificações de um mesmo salvamento. As gravações feitas pelo próprio app (arrastar a barra, trocar app de grupo, remover app) não disparam o recarregamento. Se o YAML salvo estiver inválido, a barra continua como estava, e o erro vai para o log do sistema.
 - A configuração inicial usa os apps encontrados no Dock nativo desta máquina.
 - Registrar o app para iniciar com a sessão do macOS.
 - Toda a interface usa componentes, materiais e padrões visuais nativos do macOS.
+
+### Controle por atalhos globais (SayoDevice O3C++)
+
+Pedido do Bernardo para controlar as janelas pelo SayoDevice O3C++. O app não fala com o dispositivo: o O3C++ é configurado no driver dele ([sayodevice.com](https://sayodevice.com)) para enviar teclas, e o Sukkiri Desk registra essas teclas como atalhos globais. Assim, qualquer teclado ou keypad que envie as mesmas teclas serve.
+
+- A seção `controls` do YAML liga teclas a comandos. Padrão: `previous-window: f16` (potenciômetro para a esquerda), `next-window: f17` (potenciômetro para a direita) e `toggle-app` com `f18: com.github.wez.wezterm` (primeiro botão) e `f19: com.google.Chrome` (segundo botão). F13 a F15 foram evitadas porque o macOS pode usá-las para o brilho da tela.
+- Teclas aceitas: `f1` a `f20`, letras e números, com modificadores opcionais separados por `+` (`cmd`, `ctrl`, `opt`, `shift`), ex.: `ctrl+opt+k`. Tecla desconhecida torna o YAML inválido. A tecla registrada é consumida: não chega ao app em uso. Se outro app já usar o atalho, ele não é registrado e o erro vai para o log do sistema.
+- **Giro de janelas (Alt+Tab janela por janela):** cada passo do potenciômetro anda uma janela numa lista com as janelas comuns de todos os apps, da usada mais recentemente para a mais antiga, como o Cmd+Tab. A lista começa na janela atual; girar para a direita vai para a usada antes dela. Entram as janelas na tela do Space atual, na ordem de empilhamento, e depois as minimizadas e as de apps ocultos (Cmd+H), na ordem em que os apps foram ativados. Janelas de outros Spaces ficam de fora. O próprio Sukkiri Desk e apps sem ícone no Dock ficam de fora.
+- Enquanto o potenciômetro gira, a lista fica congelada e só o HUD muda. A janela escolhida vem para a frente 1 s depois de o giro parar (desminimizada e com o app reexibido, se preciso), e o HUD some nesse momento. O giro seguinte monta a lista de novo, já com essa janela em primeiro. Numa primeira versão, as janelas visíveis vinham para a frente a cada passo; o Bernardo pediu que a janela só aparecesse depois de 1 s.
+- **HUD do giro:** painel com material Liquid Glass no centro da tela em que está o mouse, com até 4 janelas vizinhas em loop (ícone do app, título da janela e, abaixo, o nome do app e "Minimizada" ou "App oculto" quando for o caso). A janela escolhida fica sempre na segunda linha, com uma pequena seta à esquerda e fundo na cor de realce do sistema. Embaixo, a posição na lista ("3 de 12"). Com menos de 4 janelas, a lista não repete nenhuma. A primeira versão do HUD mostrava só a janela escolhida; a lista em loop com a seta na segunda linha veio do pedido do Bernardo para o visor do dispositivo, e o HUD segue o mesmo formato.
+- O giro usa a API pública de Acessibilidade (lista, título, minimizar e trazer para frente) e o `CGWindowListCopyWindowInfo` (ordem de empilhamento). A ordem "mais recente primeiro" foi escolhida pelo Bernardo no lugar de uma ordem fixa. Ela não usa API privada: o par entre a janela da Acessibilidade e a da ordem de empilhamento é feito pelo app dono, pela posição e pelo tamanho. Sem a permissão de Acessibilidade, o giro não faz nada e o pedido de permissão é mostrado.
+- **Alternar app (botões):** com o app fechado, o botão o abre; em segundo plano ou oculto, o traz para frente com todas as janelas (reabrindo uma janela se não houver nenhuma), como o clique no Dock; já na frente, o oculta, como o Cmd+H. O Bernardo escolheu o WezTerm como terminal.
 
 ### Limitação conhecida
 
@@ -53,9 +66,10 @@ O macOS não oferece API pública para um app reservar uma faixa da tela como o 
 
 ## Fora do escopo
 
-- Lista ou miniaturas de janelas.
+- Lista ou miniaturas de janelas na barra. A lista de janelas existe só no HUD do giro de janelas.
 - Widgets.
-- Atalhos de teclado.
+- Atalhos de teclado além dos da seção `controls`. No começo, nenhum atalho fazia parte desta versão; os atalhos globais entraram a pedido do Bernardo, para o SayoDevice O3C++.
+- Conteúdo no visor do SayoDevice O3C++ (lista de janelas, uso do sistema, data e hora, nome do app) e troca do que ele mostra pelos botões direcionais. Pedido do Bernardo, depende de estudar o protocolo do dispositivo (ver `docs/visao.md`).
 - Barra em todos os monitores.
 - Substituição ou ocultação automática do Dock nativo.
 - Estilo visual próprio, bibliotecas de UI ou recursos visuais não nativos.
@@ -89,4 +103,7 @@ Os apps são identificados pelo bundle identifier do macOS. Se um app configurad
 6. A barra pode ter a posição alterada no YAML ou arrastando-a com o mouse; ao arrastar, a nova posição é gravada no YAML.
 7. A interface usa somente controles e aparência nativos do macOS.
 8. O app solicita registro para iniciar com a sessão e informa o resultado sem bloquear o uso da barra.
+9. Com o O3C++ enviando F16 e F17, girar o potenciômetro mostra o HUD com a janela escolhida na segunda linha, e ela vem para a frente 1 s depois de o giro parar.
+10. Com o O3C++ enviando F18 e F19, cada botão abre, traz para frente ou oculta o WezTerm e o Chrome, em alternância.
+11. Com a faixa de um grupo aberta, levar o mouse para fora do trilho e da faixa (inclusive para a área vazia ao lado da faixa) a fecha na hora.
 

@@ -130,6 +130,12 @@ O app poderá futuramente integrar-se a devices USB como mini keyboards e keypad
 - **Comandos e status:** quando suportados pelo modelo e pelo respectivo driver, botões poderão acionar comandos do app e o app poderá atualizar ou exibir estados no dispositivo.
 - **Implementação gradual:** primeiro investigar e validar a integração com o Sayodevice O3C++; a arquitetura deve permitir adicionar outros modelos sem espalhar condicionais e particularidades de hardware pelo restante do app.
 - **Critério de prioridade:** só avançar nessa integração quando for viável sem comprometer o escopo essencial, a simplicidade e a estabilidade do app.
+- **Primeiro passo feito (botões e potenciômetro):** o O3C++ é configurado no driver da Sayo para enviar teclas (F16 a F19), e o app as registra como atalhos globais (seção `controls` do YAML, descrita em `docs/especificacao.md`). Para entrada, essa é a "camada de driver" mais simples: o app só conhece comandos e teclas, e nenhum código depende do modelo. Um driver de verdade (leitura direta pelo `IOHIDManager`) só faria sentido para recursos que teclas não cobrem.
+- **Visor (pedido do Bernardo, a estudar):** o O3C++ tem um visor IPS de 0,96" (160 x 80). O desejo é que ele mostre, à escolha pelos 4 botões direcionais do dispositivo: (1) a lista de janelas do giro, em loop, sempre com 4 itens e a escolhida na segunda linha, marcada por uma pequena seta à esquerda, como no HUD; (2) uso de CPU, GPU, memória e discos, em porcentagem; (3) hora em 24 h, dia da semana, dia do mês, mês, estação do ano e ano; (4) o texto "sukkiri".
+  - Hipótese: escrever no visor exige o protocolo HID proprietário da Sayo (interface de fabricante, página de uso `0xFF00`/`0xFF11`/`0xFF12`, VID `0x8089`, PID `0x0009`, que aparece nesta máquina como "SayoDevice O3C PP"). Não há documentação oficial. O que se sabe vem de engenharia reversa da comunidade: as [notas de khang06 sobre o O3C](https://gist.github.com/khang06/6186543b560548370ce7cc08cad7f710) listam comandos de texto (`0x17`, `0x18`), imagem (`0x20`), telas (`0x21` a `0x23`) e leitura do framebuffer (`0x25`), com o formato da maioria ainda em aberto, e o [o3cview](https://github.com/khang06/o3cview) (MIT) só lê o visor. O [driver web oficial](https://github.com/Sayobot/sayo-device-web-hid) não trata do visor.
+  - Riscos: os comandos conhecidos parecem gravar a configuração do dispositivo (camadas de tela), possivelmente na memória flash; atualizar o visor a cada segundo pode desgastá-la. Um comando errado pode desconfigurar o dispositivo. O protocolo pode mudar com o firmware.
+  - Estudo sugerido, antes de qualquer código: capturar o tráfego WebHID do driver da Sayo no Chrome ao editar textos e imagens do visor; descobrir se há escrita só em RAM (pré-visualização) ou se toda escrita vai para a flash; testar, no O3C++, se dá para mandar uma imagem de 160 x 80 gerada pelo app. Só depois decidir entre desenhar o visor inteiro pelo app ou usar os widgets e camadas do próprio dispositivo.
+  - Os 4 botões direcionais podem trocar o modo do visor do mesmo jeito que os outros botões: enviando teclas que o app registra como atalhos. Isso só vale a pena depois que o estudo confirmar que o app consegue escrever no visor.
 
 ## Futuro (sem compromisso)
 
@@ -141,6 +147,6 @@ O app poderá futuramente integrar-se a devices USB como mini keyboards e keypad
 - Lista de janelas: abre com clique, com hover ou com os dois?
 - Formato da lista de janelas: só títulos, títulos com miniatura ou grade de miniaturas?
 - Quais widgets entram na V3?
-- Atalhos de teclado: quais são necessários?
+- Atalhos de teclado: quais são necessários? Os primeiros, para o SayoDevice O3C++, estão na seção `controls` do YAML.
 - Comportamento com mais de um monitor.
 - O app inicia junto com o login?
