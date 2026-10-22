@@ -6,6 +6,9 @@ final class BarState: ObservableObject {
     @Published var selectedGroupID: String?
     @Published var position: BarPosition
     @Published private(set) var groups: [AppGroup]
+    /// Áreas visíveis do trilho e da faixa aberta (com o vão), nas coordenadas da janela, com origem no topo. Sem `@Published`: só o painel as lê, para saber se o mouse está sobre a barra.
+    var railRect: CGRect?
+    var stripRect: CGRect?
 
     init(position: BarPosition, groups: [AppGroup]) {
         self.position = position
@@ -134,6 +137,7 @@ struct BarView: View {
         .glassEffect(.clear, in: .rect(cornerRadius: 14))
         .coordinateSpace(.named("rail"))
         .onGeometryChange(for: CGFloat.self) { [isVertical] in isVertical ? $0.size.height : $0.size.width } action: { railLength = $0 }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { state.railRect = $0 }
     }
 
     /// Faixa perpendicular ao trilho com os apps ainda fechados do grupo selecionado.
@@ -146,6 +150,8 @@ struct BarView: View {
                 .onGeometryChange(for: CGFloat.self) { [isVertical] in isVertical ? $0.size.height : $0.size.width } action: { stripLength = $0 }
                 .padding(gapEdge, metrics.stripGap)
                 .background(Color.black.opacity(metrics.stripGap > 0 ? 0.01 : 0))
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { state.stripRect = $0 }
+                .onDisappear { state.stripRect = nil }
                 .padding(isVertical ? .top : .leading, stripOffset(for: group))
         }
     }

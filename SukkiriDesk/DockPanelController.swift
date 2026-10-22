@@ -14,7 +14,7 @@ final class DockPanelController {
     private var saveTask: Task<Void, Never>?
     private var monitors: [Any] = []
     private var moveObserver: NSObjectProtocol?
-    private var activationObserver: NSObjectProtocol?
+    private var workspaceObservers: [NSObjectProtocol] = []
     private var menuObservers: [NSObjectProtocol] = []
     private var exitWatcher: MouseExitWatcher?
     private var isMenuOpen = false
@@ -63,9 +63,8 @@ final class DockPanelController {
         startClosingStripOnFocusLoss()
         startClosingStripOnMouseExit()
         updateFrame()
-        if behavior == .autohide {
-            startMonitoringMouse()
-        } else {
+        startMonitoringMouse()
+        if behavior != .autohide {
             isShown = true
             panel.orderFrontRegardless()
         }
@@ -77,7 +76,7 @@ final class DockPanelController {
         monitors.removeAll()
         [moveObserver].compactMap { $0 }.forEach(NotificationCenter.default.removeObserver)
         menuObservers.forEach(NotificationCenter.default.removeObserver)
-        if let activationObserver { NSWorkspace.shared.notificationCenter.removeObserver(activationObserver) }
+        workspaceObservers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
         hideTask?.cancel()
         saveTask?.cancel()
         HoverLabel.shared.hide()
@@ -181,14 +180,35 @@ final class DockPanelController {
 
     // MARK: - Fechar a faixa ao perder o foco
 
-    /// Fecha a faixa horizontal quando o foco sai da barra: clique fora dela ou outro app ativado sem ser pela barra (Cmd+Tab, Dock, clique numa janela). Abrir apps pela própria faixa não a fecha, para dar para abrir vários apps do grupo em sequência.
+    /// Fecha a faixa do grupo aberto. Chamado também pelos atalhos globais (potenciômetro e botões do dispositivo).
+    func closeStrip() {
+        state.selectedGroupID = nil
+    }
+
+    /// Fecha a faixa em qualquer perda de foco da barra: clique fora dela, outro app ativado sem ser pela barra (Cmd+Tab, Dock, clique numa janela, atalhos globais), troca de Space, tela desligada ou sessão bloqueada. Abrir apps pela própria faixa, com o mouse ainda sobre ela, não a fecha, para dar para abrir vários apps do grupo em sequência.
     private func startClosingStripOnFocusLoss() {
         if let monitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown], handler: { [weak self] _ in
             MainActor.assumeIsolated { self?.closeStripIfOutside(NSEvent.mouseLocation) }
         }) { monitors.append(monitor) }
-        activationObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] notification in
+        let center = NSWorkspace.shared.notificationCenter
+        workspaceObservers.append(center.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] notification in
             let identifier = (notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier
             MainActor.assumeIsolated { self?.applicationDidActivate(identifier) }
+        })
+        for name in [NSWorkspace.activeSpaceDidChangeNotification, NSWorkspace.screensDidSleepNotification, NSWorkspace.sessionDidResignActiveNotification, NSWorkspace.willSleepNotification] {
+            workspaceObservers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.closeStrip() }
+            })
+        }
+    }
+
+    /// O mouse está sobre o trilho ou sobre a faixa aberta. O painel é maior que eles: em volta da faixa sobra área transparente, que não conta como "dentro".
+    private func isOverBar(_ location: NSPoint) -> Bool {
+        let frame = panel.frame
+        let rects = [state.railRect, state.stripRect].compactMap { $0 }
+        guard !rects.isEmpty else { return frame.contains(location) }
+        return rects.contains { rect in
+            NSRect(x: frame.minX + rect.minX, y: frame.maxY - rect.maxY, width: rect.width, height: rect.height).contains(location)
         }
     }
 
@@ -217,20 +237,21 @@ final class DockPanelController {
     }
 
     private func closeStripIfOutside(_ location: NSPoint) {
-        guard state.selectedGroupID != nil, !panel.frame.contains(location) else { return }
+        guard state.selectedGroupID != nil, !isOverBar(location) else { return }
         state.selectedGroupID = nil
     }
 
     private func applicationDidActivate(_ bundleIdentifier: String?) {
         guard state.selectedGroupID != nil else { return }
-        if let request = runningApplications.lastRequest, request.bundleIdentifier == bundleIdentifier, Date().timeIntervalSince(request.date) < 5 { return }
+        if let request = runningApplications.lastRequest, request.bundleIdentifier == bundleIdentifier, Date().timeIntervalSince(request.date) < 5, isOverBar(NSEvent.mouseLocation) { return }
         state.selectedGroupID = nil
     }
 
-    // MARK: - Ocultação automática
+    // MARK: - Movimento do mouse
 
+    /// Acompanha o mouse em qualquer comportamento da barra: fecha a faixa quando ele não está sobre o trilho nem sobre a faixa (a saída da área de rastreamento às vezes não chega, ou chega com o botão pressionado) e, na ocultação automática, mostra e esconde a barra.
     private func startMonitoringMouse() {
-        let events: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged]
+        let events: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged, .leftMouseUp]
         if let global = NSEvent.addGlobalMonitorForEvents(matching: events, handler: { [weak self] _ in
             MainActor.assumeIsolated { self?.mouseMoved() }
         }) { monitors.append(global) }
@@ -242,6 +263,8 @@ final class DockPanelController {
 
     private func mouseMoved() {
         let location = NSEvent.mouseLocation
+        if state.selectedGroupID != nil && !isOverBar(location) { mouseLeftBar() }
+        guard behavior == .autohide else { return }
         if isShown {
             // Com o botão pressionado (arrastando a barra ou um app), a barra não se esconde.
             if panel.frame.insetBy(dx: -Self.slideDistance, dy: -Self.slideDistance).contains(location) || NSEvent.pressedMouseButtons & 1 != 0 {
