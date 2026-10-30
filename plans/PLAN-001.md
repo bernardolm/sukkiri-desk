@@ -84,7 +84,7 @@ Rascunho a validar, a partir das APIs listadas no `docs/visao.md`:
 
   Para fechar: "Encerrar Sukkiri Desk" no menu do botão direito no fundo da barra ou no menu do ícone na barra de status, ou `pkill -x "Sukkiri Desk"`. O app se registra para abrir com a sessão (`SMAppService.mainApp`) a partir do caminho de onde foi aberto.
 - [x] Assinatura com identidade fixa. No início o build saía assinado ad hoc (`CODE_SIGNING_ALLOWED = NO`), e a permissão de Acessibilidade, usada para minimizar e restaurar janelas, se perdia a cada build. Entre a identidade gratuita do Xcode (Apple ID) e um certificado autoassinado local, o Bernardo escolheu o certificado autoassinado.
-  - Identidade: certificado "Sukkiri Desk Local Signing" (RSA 2048, 10 anos, uso `codeSigning`), com a chave privada só no keychain de login desta máquina. Não é confiável para o sistema (`CSSMERR_TP_NOT_TRUSTED`), o que não impede assinar nem a permissão de Acessibilidade.
+  - Identidade: certificado "Sukkiri Desk Local Signing" (RSA 2048, 10 anos, uso `codeSigning`), com a chave privada só no keychain de login desta máquina. Não confiável para o sistema (`CSSMERR_TP_NOT_TRUSTED`), ele assina normalmente, mas no macOS 27.0.1 (2026-10-30) a permissão de Acessibilidade voltou a se perder a cada build: o banco do TCC (`/Library/Application Support/com.apple.TCC/TCC.db`, serviço `kTCCServiceAccessibility`) gravou para o app um requisito `cdhash H"…"`, preso ao build em que a permissão foi dada, em vez do requisito designado. O app continua marcado como autorizado em Ajustes do Sistema, mas cada build novo é recusado e o pedido de permissão reaparece. O TCC só usa o requisito designado quando a cadeia do certificado é confiável; por isso o certificado precisa de confiança para assinatura de código no keychain de login (passos abaixo). Confirmado em 2026-10-30: com a confiança, a permissão concedida de novo ficou gravada com o requisito designado, e um build seguinte, com outro CDHash, continuou autorizado, sem o pedido reaparecer.
   - Projeto: `CODE_SIGNING_ALLOWED = YES`, `CODE_SIGN_STYLE = Manual`, `CODE_SIGN_IDENTITY = "Sukkiri Desk Local Signing"`. O requisito designado fica `identifier "pro.loureiro.sukkiri-desk" and certificate root = H"<hash do certificado>"`, estável entre builds.
   - Em outra máquina, ou se o certificado se perder, recriar com o mesmo nome (a permissão de Acessibilidade precisa ser concedida de novo, porque o hash muda):
 
@@ -109,6 +109,14 @@ Rascunho a validar, a partir das APIs listadas no `docs/visao.md`:
     security import id.p12 -k ~/Library/Keychains/login.keychain-db -P $P -T /usr/bin/codesign
     rm -f key.pem id.p12
     ```
+  - Confiança só para assinatura de código (pede a senha do usuário), depois apagar a permissão antiga presa ao hash e concedê-la de novo, uma vez, ao abrir o app:
+
+    ```bash
+    security find-certificate -c "Sukkiri Desk Local Signing" -p > /tmp/sukkiri-cert.pem
+    security add-trusted-cert -r trustRoot -p codeSign -k ~/Library/Keychains/login.keychain-db /tmp/sukkiri-cert.pem
+    tccutil reset Accessibility pro.loureiro.sukkiri-desk
+    ```
+  - Para conferir: `sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "select hex(csreq) from access where client = 'pro.loureiro.sukkiri-desk'"`. Com o requisito designado, o valor é longo e contém o hash do certificado; com `cdhash`, é curto (`FADE0C00000000280000000100000008…`).
 - [x] Instalação local: o target tem uma fase de build "Instalar em /Applications", que roda ao fim de todo build, apaga o `Sukkiri Desk.app` antigo de `/Applications`, copia o novo com `ditto` e assina a cópia com a mesma identidade (`EXPANDED_CODE_SIGN_IDENTITY`). Para isso a fase precisa de `ENABLE_USER_SCRIPT_SANDBOXING = NO`. Tentou-se antes gerar o app direto em `/Applications` com `DEPLOYMENT_LOCATION`, mas o build falhou com "Cycle inside a single target". O app em execução não é reiniciado pelo build.
 - [ ] Início junto com o login (se a especificação pedir).
 - [ ] Depois da validação do conceito, avaliar um script para esconder e restaurar o Dock nativo (comandos em `docs/visao.md`, "Limitações conhecidas"). Isso não integra a primeira versão de validação.
