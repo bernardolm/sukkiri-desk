@@ -23,6 +23,8 @@ final class DockPanelController {
     /// Duração curta: a animação só orienta o olhar.
     private static let animationDuration = 0.12
     private static let slideDistance: CGFloat = 12
+    /// Até essa distância da borda em que está, a barra solta continua nela, sem trocar de borda.
+    private static let edgeStickiness: CGFloat = 24
 
     init(configuration: DeskConfiguration, configurationURL: URL, runningApplications: RunningApplications) {
         behavior = configuration.behavior
@@ -88,6 +90,13 @@ final class DockPanelController {
 
     private var screen: NSScreen? { NSScreen.screens.first }
 
+    /// Área em que a barra encosta: a tela inteira menos o menu. Do lado do Dock, a barra fica colada na borda da tela, ao lado dele, e não acima dele.
+    private var edgeArea: NSRect {
+        guard let screen else { return .zero }
+        let frame = screen.frame
+        return NSRect(x: frame.minX, y: frame.minY, width: frame.width, height: screen.visibleFrame.maxY - frame.minY)
+    }
+
     private func updateFrame() {
         guard let content = panel.contentView else { return }
         let frame = targetFrame(for: content.fittingSize)
@@ -101,7 +110,7 @@ final class DockPanelController {
     }
 
     private func targetFrame(for size: NSSize) -> NSRect {
-        let area = screen?.visibleFrame ?? .zero
+        let area = edgeArea
         let margin = placement.margin
         func along(_ length: CGFloat, in total: CGFloat) -> CGFloat {
             let start = placement.offset ?? (total - length) / 2
@@ -141,19 +150,39 @@ final class DockPanelController {
         }
     }
 
-    /// Ao soltar, encosta a barra na borda mais próxima e grava a posição no YAML.
+    /// Ao soltar, a barra continua na borda em que estava se ainda estiver encostada nela; assim dá para levá-la a um canto sem que ela vire. Senão, encosta na borda para onde o mouse foi empurrado ou, sem isso, na borda mais próxima da janela. Por fim, grava a posição no YAML.
+    /// O sistema não deixa a janela passar do menu nem do Dock: uma barra vertical arrastada para cima ou para baixo para rente à área útil e empata com a borda lateral em que já estava. Por isso o mouse, que passa desses limites, vale antes da janela.
+    /// Pelo mesmo limite, a barra arrastada até o Dock para acima dele; solta ali, ela desce e fica colada na borda da tela, ao lado do Dock (margem 0). Fora disso, a margem é medida da borda da tela.
     private func finishDrag() {
         guard let area = screen?.visibleFrame else { return }
         let frame = panel.frame
+        let mouse = NSEvent.mouseLocation
         let distances: [(BarPosition, CGFloat)] = [
             (.left, frame.minX - area.minX),
             (.right, area.maxX - frame.maxX),
             (.top, area.maxY - frame.maxY),
             (.bottom, frame.minY - area.minY),
         ]
-        let (position, distance) = distances.min { $0.1 < $1.1 }!
-        let offset = position == .left || position == .right ? area.maxY - frame.maxY : frame.minX - area.minX
-        placement = BarPlacement(position: position, margin: max(0, distance), offset: max(0, offset))
+        // Quanto o mouse passou de cada borda da área útil; 1 ponto de folga porque, na borda da tela, o mouse para a menos de 1 ponto dela.
+        let overshoots: [(BarPosition, CGFloat)] = [
+            (.left, area.minX - mouse.x),
+            (.right, mouse.x - area.maxX),
+            (.top, mouse.y - area.maxY),
+            (.bottom, area.minY - mouse.y),
+        ]
+        let pushed = overshoots.filter { $0.1 >= -1 }.max { $0.1 < $1.1 }?.0
+        let stays = distances.first { $0.0 == placement.position }!.1 <= Self.edgeStickiness
+        let position = stays ? placement.position : pushed ?? distances.min { $0.1 < $1.1 }!.0
+        let edges = edgeArea
+        let edgeDistance: CGFloat = switch position {
+        case .left: frame.minX - edges.minX
+        case .right: edges.maxX - frame.maxX
+        case .top: edges.maxY - frame.maxY
+        case .bottom: frame.minY - edges.minY
+        }
+        let margin = distances.first { $0.0 == position }!.1 <= 1 ? 0 : edgeDistance
+        let offset = position == .left || position == .right ? edges.maxY - frame.maxY : frame.minX - edges.minX
+        placement = BarPlacement(position: position, margin: max(0, margin), offset: max(0, offset))
         state.position = position
         HoverLabel.shared.position = position
         state.selectedGroupID = nil
