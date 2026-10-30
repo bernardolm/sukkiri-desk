@@ -5,7 +5,7 @@
 # Arrastar a barra com o mouse grava position, margin e offset automaticamente.
 position: left
 margin: 4
-# width: largura do trilho, em pontos (de 24 a 120); os ícones se ajustam a ela.
+# width: largura do trilho, em pontos (de 24 a 120); os ícones se ajustam a ela. Colada ao lado do Dock (margin 0 na borda dele), a barra se alinha à placa do Dock e usa a espessura dela no lugar desta.
 width: 40
 # gap: distância, em pontos, entre o trilho e a faixa do grupo aberto (de 0 a 40). O vão segura o mouse, então atravessá-lo não fecha a faixa.
 gap: 0

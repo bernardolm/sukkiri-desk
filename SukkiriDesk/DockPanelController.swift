@@ -14,24 +14,32 @@ final class DockPanelController {
     private var saveTask: Task<Void, Never>?
     private var monitors: [Any] = []
     private var moveObserver: NSObjectProtocol?
+    private var screenObserver: NSObjectProtocol?
     private var workspaceObservers: [NSObjectProtocol] = []
     private var menuObservers: [NSObjectProtocol] = []
     private var exitWatcher: MouseExitWatcher?
     private var isMenuOpen = false
     private let runningApplications: RunningApplications
+    private let configuredWidth: Double
+    private let gap: Double
 
     /// Duração curta: a animação só orienta o olhar.
     private static let animationDuration = 0.12
     private static let slideDistance: CGFloat = 12
     /// Até essa distância da borda em que está, a barra solta continua nela, sem trocar de borda.
     private static let edgeStickiness: CGFloat = 24
+    /// Folgas da placa de vidro do Dock dentro da faixa que ele tira da área útil, medidas no macOS 27: 5 pontos até a borda da tela e 1 até as janelas.
+    private static let dockOuterGap: CGFloat = 5
+    private static let dockInnerGap: CGFloat = 1
 
     init(configuration: DeskConfiguration, configurationURL: URL, runningApplications: RunningApplications) {
         behavior = configuration.behavior
         placement = configuration.placement
         self.configurationURL = configurationURL
         self.runningApplications = runningApplications
-        state = BarState(position: configuration.placement.position, groups: configuration.groups)
+        configuredWidth = configuration.width
+        gap = configuration.gap
+        state = BarState(position: configuration.placement.position, groups: configuration.groups, metrics: BarMetrics(width: configuration.width, gap: configuration.gap))
         panel = NSPanel(
             contentRect: .zero,
             styleMask: [.nonactivatingPanel, .fullSizeContentView],
@@ -42,8 +50,7 @@ final class DockPanelController {
             runningApplications: runningApplications,
             state: state,
             onMoveApp: { [weak self] in self?.moveApp($0, to: $1) },
-            onRemoveApp: { [weak self] in self?.removeApp($0) },
-            metrics: BarMetrics(width: configuration.width, gap: configuration.gap)
+            onRemoveApp: { [weak self] in self?.removeApp($0) }
         ) { [weak self] in self?.updateFrame() })
         panel.isFloatingPanel = behavior != .normal
         panel.level = behavior == .normal ? .normal : .floating
@@ -60,8 +67,16 @@ final class DockPanelController {
         moveObserver = NotificationCenter.default.addObserver(forName: NSWindow.didMoveNotification, object: panel, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.panelDidMove() }
         }
+        // O Dock muda de tamanho ou de lado: a área útil muda junto, e a barra colada ao lado dele acompanha.
+        screenObserver = NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.updateMetrics()
+                self?.updateFrame()
+            }
+        }
 
         HoverLabel.shared.position = placement.position
+        updateMetrics()
         startClosingStripOnFocusLoss()
         startClosingStripOnMouseExit()
         updateFrame()
@@ -76,7 +91,7 @@ final class DockPanelController {
     func close() {
         monitors.forEach(NSEvent.removeMonitor)
         monitors.removeAll()
-        [moveObserver].compactMap { $0 }.forEach(NotificationCenter.default.removeObserver)
+        [moveObserver, screenObserver].compactMap { $0 }.forEach(NotificationCenter.default.removeObserver)
         menuObservers.forEach(NotificationCenter.default.removeObserver)
         workspaceObservers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
         hideTask?.cancel()
@@ -97,6 +112,28 @@ final class DockPanelController {
         return NSRect(x: frame.minX, y: frame.minY, width: frame.width, height: screen.visibleFrame.maxY - frame.minY)
     }
 
+    /// Espessura do Dock na borda da barra; 0 se o Dock não está nela ou se esconde sozinho. No topo fica o menu, nunca o Dock.
+    private var dockThickness: CGFloat {
+        guard let screen else { return 0 }
+        let frame = screen.frame, visible = screen.visibleFrame
+        return switch placement.position {
+        case .left: visible.minX - frame.minX
+        case .right: frame.maxX - visible.maxX
+        case .bottom: visible.minY - frame.minY
+        case .top: 0
+        }
+    }
+
+    /// Com margem 0 na borda em que está o Dock, a barra fica ao lado dele.
+    private var isBesideDock: Bool { placement.margin == 0 && dockThickness > 0 }
+
+    /// Ao lado do Dock, a barra tem a espessura da placa dele e se alinha a ela, para não cobrir as janelas que ocupam a área útil inteira; fora disso, vale `width` do YAML.
+    private func updateMetrics() {
+        let width = isBesideDock ? max(24, Double(dockThickness - Self.dockOuterGap - Self.dockInnerGap)) : configuredWidth
+        let metrics = BarMetrics(width: width, gap: gap)
+        if state.metrics != metrics { state.metrics = metrics }
+    }
+
     private func updateFrame() {
         guard let content = panel.contentView else { return }
         let frame = targetFrame(for: content.fittingSize)
@@ -111,7 +148,7 @@ final class DockPanelController {
 
     private func targetFrame(for size: NSSize) -> NSRect {
         let area = edgeArea
-        let margin = placement.margin
+        let margin = isBesideDock ? Self.dockOuterGap : placement.margin
         func along(_ length: CGFloat, in total: CGFloat) -> CGFloat {
             let start = placement.offset ?? (total - length) / 2
             return min(max(0, start), max(0, total - length))
@@ -186,6 +223,7 @@ final class DockPanelController {
         state.position = position
         HoverLabel.shared.position = position
         state.selectedGroupID = nil
+        updateMetrics()
         updateFrame()
         do { try ConfigurationLoader.save(placement, to: configurationURL) }
         catch { NSLog("Não foi possível salvar a posição: %@", error.localizedDescription) }

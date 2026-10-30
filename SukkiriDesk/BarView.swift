@@ -6,13 +6,16 @@ final class BarState: ObservableObject {
     @Published var selectedGroupID: String?
     @Published var position: BarPosition
     @Published private(set) var groups: [AppGroup]
+    /// Medidas do trilho: mudam quando a barra cola ao lado do Dock, que impõe a espessura dele.
+    @Published var metrics: BarMetrics
     /// Áreas visíveis do trilho e da faixa aberta (com o vão), nas coordenadas da janela, com origem no topo. Sem `@Published`: só o painel as lê, para saber se o mouse está sobre a barra.
     var railRect: CGRect?
     var stripRect: CGRect?
 
-    init(position: BarPosition, groups: [AppGroup]) {
+    init(position: BarPosition, groups: [AppGroup], metrics: BarMetrics) {
         self.position = position
         self.groups = groups
+        self.metrics = metrics
     }
 
     /// Tira o app da barra (de qualquer grupo). Retorna false se ele não estava em nenhum.
@@ -73,13 +76,13 @@ struct BarView: View {
     @ObservedObject var state: BarState
     let onMoveApp: @MainActor (_ bundleIdentifier: String, _ groupID: String) -> Void
     let onRemoveApp: @MainActor (_ bundleIdentifier: String) -> Void
-    let metrics: BarMetrics
     let onLayoutChange: @MainActor @Sendable () -> Void
     @State private var groupCenters: [String: CGFloat] = [:]
     @State private var railLength: CGFloat = 0
     @State private var stripLength: CGFloat = 0
 
     private var isVertical: Bool { state.position == .left || state.position == .right }
+    private var metrics: BarMetrics { state.metrics }
 
     /// Lado da faixa que fica virado para o trilho.
     private var gapEdge: Edge.Set {
@@ -115,6 +118,7 @@ struct BarView: View {
         .onChange(of: runningApplications.bundleIdentifiers) { _, _ in requestLayout() }
         .onChange(of: state.selectedGroupID) { _, _ in requestLayout() }
         .onChange(of: state.position) { _, _ in requestLayout() }
+        .onChange(of: state.metrics) { _, _ in requestLayout() }
         .onChange(of: state.groups.map(\.apps.count)) { _, _ in requestLayout() }
         .onChange(of: railLength) { _, _ in requestLayout() }
         .onChange(of: stripLength) { _, _ in requestLayout() }
