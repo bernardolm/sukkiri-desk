@@ -1,6 +1,6 @@
 # Configuração do Sukkiri Desk, lida de ~/.sukkiri/config.yaml ao abrir o app.
 # position: borda em que a barra fica (left, right, top ou bottom).
-# margin: distância, em pontos, entre a barra e a borda.
+# margin: distância, em pontos, entre a barra e a borda da tela (não a do menu, que a barra nunca cobre). Do lado do Dock, margin 0 deixa a barra colada na borda, ao lado do Dock, em vez de acima dele.
 # offset (opcional): distância, em pontos, do topo (left/right) ou da esquerda (top/bottom); sem ele, a barra fica centralizada.
 # Arrastar a barra com o mouse grava position, margin e offset automaticamente.
 position: left
