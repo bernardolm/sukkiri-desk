@@ -41,12 +41,15 @@ enum DeskCommand: String, CaseIterable, Sendable {
     case previousTab = "previous-tab"
     /// Próxima aba do app escolhido (potenciômetro para a direita).
     case nextTab = "next-tab"
+    /// As 4 teclas do O3C++, da esquerda para a direita.
     case button1 = "button-1"
     case button2 = "button-2"
+    case button3 = "button-3"
+    case button4 = "button-4"
     /// Liga e desliga o mudo do microfone padrão (apertar o potenciômetro).
     case muteMicrophone = "mute-microphone"
 
-    var isButton: Bool { self == .button1 || self == .button2 }
+    var isButton: Bool { [.button1, .button2, .button3, .button4].contains(self) }
     /// Comandos que enviam um atalho de teclado ao app escolhido, definível por app.
     var sendsShortcut: Bool { isButton || self == .previousTab || self == .nextTab }
 }
@@ -58,6 +61,36 @@ struct ControlsConfiguration: Sendable {
     var apps: [String: [DeskCommand: KeyShortcut]] = [:]
     /// App que cada botão exibe e esconde quando o app escolhido não tem atalho para ele.
     var toggleApps: [DeskCommand: String] = [:]
+    /// Cor da luz de cada botão do dispositivo, acesa enquanto o app de `toggle-app` dele está visível.
+    var lightColors: [DeskCommand: LightColor] = [:]
+    /// Brilho das luzes, de 0 a 1 (o padrão do dispositivo, 1, é forte demais).
+    var lightBrightness = 0.3
+}
+
+/// Cor RGB de uma luz, escrita no YAML como `"#7e56c2"`.
+struct LightColor: Equatable, Sendable {
+    var red: UInt8
+    var green: UInt8
+    var blue: UInt8
+
+    static let off = LightColor(red: 0, green: 0, blue: 0)
+
+    init(red: UInt8, green: UInt8, blue: UInt8) {
+        self.red = red
+        self.green = green
+        self.blue = blue
+    }
+
+    init?(hex: String) {
+        let digits = hex.trimmingCharacters(in: CharacterSet(charactersIn: "#\"' "))
+        guard digits.count == 6, let value = UInt32(digits, radix: 16) else { return nil }
+        self.init(red: UInt8(value >> 16 & 0xFF), green: UInt8(value >> 8 & 0xFF), blue: UInt8(value & 0xFF))
+    }
+
+    func scaled(by factor: Double) -> LightColor {
+        func scale(_ component: UInt8) -> UInt8 { UInt8((Double(component) * min(max(factor, 0), 1)).rounded()) }
+        return LightColor(red: scale(red), green: scale(green), blue: scale(blue))
+    }
 }
 
 struct AppGroup: Identifiable, Sendable {

@@ -96,14 +96,20 @@ enum ConfigurationLoader {
                 let command = DeskCommand(rawValue: key)
                 switch controlBlock?.name {
                 case nil:
-                    if text.isEmpty && (key == "toggle-app" || key == "apps") {
+                    if text.isEmpty && (key == "toggle-app" || key == "apps" || key == "light") {
                         controlBlock = (key, indent)
+                    } else if key == "light-brightness" {
+                        guard let percent = Double(text), (0...100).contains(percent) else { throw ConfigurationError.invalidLine(line) }
+                        controls.lightBrightness = percent / 100
                     } else if let command {
                         controls.shortcuts[command] = try shortcut(text, in: line)
                     } else { throw ConfigurationError.invalidLine(line) }
                 case "toggle-app":
                     guard let command, command.isButton, !text.isEmpty else { throw ConfigurationError.invalidLine(line) }
                     controls.toggleApps[command] = text
+                case "light":
+                    guard let command, command.isButton, let color = LightColor(hex: text) else { throw ConfigurationError.invalidLine(line) }
+                    controls.lightColors[command] = color
                 default:
                     // Em `apps`, cada bundle identifier abre um bloco com os atalhos daquele app.
                     if text.isEmpty {

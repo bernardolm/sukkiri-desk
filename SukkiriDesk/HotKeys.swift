@@ -6,10 +6,12 @@ struct KeyShortcut: Hashable, Sendable {
     let keyCode: UInt32
     /// Modificadores no formato do Carbon (`cmdKey`, `optionKey`...).
     let modifiers: UInt32
+    /// Tecla no formato do teclado USB (página de uso 0x07), para configurar dispositivos que enviam o atalho.
+    let hidUsage: UInt8
 
     init?(_ text: String) {
         var parts = text.lowercased().split(separator: "+").map { $0.trimmingCharacters(in: .whitespaces) }
-        guard let key = parts.popLast(), let code = Self.keyCodes[key] else { return nil }
+        guard let key = parts.popLast(), let code = Self.keyCodes[key], let usage = Self.hidUsages[key] else { return nil }
         var modifiers = 0
         for part in parts {
             switch part {
@@ -22,6 +24,17 @@ struct KeyShortcut: Hashable, Sendable {
         }
         keyCode = UInt32(code)
         self.modifiers = UInt32(modifiers)
+        hidUsage = usage
+    }
+
+    /// Modificadores no formato do teclado USB: Control 0x01, Shift 0x02, Option 0x04, Command 0x08.
+    var hidModifiers: UInt8 {
+        var bits: UInt8 = 0
+        if modifiers & UInt32(controlKey) != 0 { bits |= 0x01 }
+        if modifiers & UInt32(shiftKey) != 0 { bits |= 0x02 }
+        if modifiers & UInt32(optionKey) != 0 { bits |= 0x04 }
+        if modifiers & UInt32(cmdKey) != 0 { bits |= 0x08 }
+        return bits
     }
 
     /// Modificadores no formato dos eventos de teclado do Quartz, para enviar o atalho a outro app.
@@ -43,6 +56,20 @@ struct KeyShortcut: Hashable, Sendable {
             event.postToPid(pid)
         }
     }
+
+    private static let hidUsages: [String: UInt8] = {
+        var table: [String: UInt8] = [
+            "0": 0x27, "return": 0x28, "esc": 0x29, "escape": 0x29, "delete": 0x2A, "tab": 0x2B, "space": 0x2C,
+            "-": 0x2D, "=": 0x2E, "[": 0x2F, "]": 0x30, "\\": 0x31, ";": 0x33, "'": 0x34, "`": 0x35, ",": 0x36, ".": 0x37, "/": 0x38,
+            "home": 0x4A, "pageup": 0x4B, "forwarddelete": 0x4C, "end": 0x4D, "pagedown": 0x4E,
+            "right": 0x4F, "left": 0x50, "down": 0x51, "up": 0x52,
+        ]
+        for (offset, letter) in "abcdefghijklmnopqrstuvwxyz".enumerated() { table[String(letter)] = UInt8(0x04 + offset) }
+        for digit in 1...9 { table[String(digit)] = UInt8(0x1E + digit - 1) }
+        for number in 1...12 { table["f\(number)"] = UInt8(0x3A + number - 1) }
+        for number in 13...20 { table["f\(number)"] = UInt8(0x68 + number - 13) }
+        return table
+    }()
 
     private static let keyCodes: [String: Int] = [
         "f1": kVK_F1, "f2": kVK_F2, "f3": kVK_F3, "f4": kVK_F4, "f5": kVK_F5,

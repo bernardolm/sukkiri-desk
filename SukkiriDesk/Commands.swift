@@ -53,7 +53,7 @@ final class CommandController {
         case .previousWindow, .nextWindow:
             guard let app = switcher.takeTarget() else { return }
             switcher.stepWindow(command == .nextWindow ? 1 : -1, of: app)
-        case .previousTab, .nextTab, .button1, .button2:
+        case .previousTab, .nextTab, .button1, .button2, .button3, .button4:
             let app = switcher.takeTarget()
             if let app, let shortcut = app.bundleIdentifier.flatMap({ controls.apps[$0]?[command] }) ?? Self.defaultShortcuts[command] {
                 send(shortcut, to: app)

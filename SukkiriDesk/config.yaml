@@ -17,7 +17,7 @@ behavior: autohide
 # controls: teclas globais que acionam comandos. O SayoDevice O3C++ envia essas teclas, configuradas no driver dele (sayodevice.com).
 # previous-app e next-app (direcional para cima e para baixo) andam na lista de apps abertos, do usado mais recentemente para o mais antigo, sem trazer o app para a frente.
 # Os outros comandos agem no app escolhido na lista (ou, sem a lista na tela, no app da frente) e o trazem para a frente:
-# previous-window e next-window (direcional para a esquerda e para a direita) trocam a janela do app; previous-tab e next-tab (potenciômetro) trocam a aba; button-1 e button-2 enviam o atalho definido para o app em apps.
+# previous-window e next-window (direcional para a esquerda e para a direita) trocam a janela do app; previous-tab e next-tab (potenciômetro) trocam a aba; button-1 a button-4 (as 4 teclas) enviam o atalho definido para o app em apps.
 # Teclas aceitas: f1 a f20, letras, números, tab, space, return, esc, delete, setas (left, right, up, down), pageup, pagedown, home, end e [ ] - = , . / ; ' ` \, com modificadores opcionais (cmd, ctrl, opt, shift), ex.: ctrl+opt+k.
 controls:
   previous-app: shift+f16
@@ -28,12 +28,19 @@ controls:
   next-tab: f17
   button-1: f18
   button-2: f19
+  button-3: shift+f20
+  button-4: ctrl+f20
   # Apertar o potenciômetro: liga e desliga o mudo do microfone padrão (configurar o clique no driver da Sayo para enviar F20).
   mute-microphone: f20
   # Sem atalho definido para o app escolhido, cada botão exibe e esconde, em alternância, este app.
   toggle-app:
     button-1: com.github.wez.wezterm
     button-2: com.google.Chrome
+  # Luz de cada tecla do dispositivo: acesa nesta cor enquanto o app de toggle-app dela está visível (aberto e não oculto), apagada quando não.
+  light:
+    button-1: "#7e56c2"
+  # Brilho das luzes, de 0 a 100.
+  light-brightness: 30
   # Por app: o atalho que cada botão envia e, se o app não usar ctrl+tab e ctrl+shift+tab, as teclas de troca de aba. Exemplo (descomente para usar):
   apps:
     # com.google.Chrome:
