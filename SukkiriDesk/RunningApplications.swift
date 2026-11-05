@@ -68,15 +68,10 @@ final class RunningApplications: ObservableObject {
         }
     }
 
-    /// Exibe e esconde o app, em alternância: abre se estiver fechado; traz para frente se estiver em segundo plano ou oculto (reabrindo uma janela se não houver nenhuma); oculta, como o Cmd+H, se já estiver na frente.
-    func toggle(_ bundleIdentifier: String) {
+    /// Traz o app para a frente, como o Cmd+Tab: abre se estiver fechado; senão, ativa (pelo Launch Services, que também reexibe o app oculto e, se ele não tiver janela na tela, pede uma, como o clique no Dock). Já na frente, não muda nada. Antes o botão ocultava e depois minimizava o app em alternância; o Bernardo pediu só trazer para a frente.
+    func bringToFront(_ bundleIdentifier: String) {
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) else {
             NSLog("App não instalado: %@", bundleIdentifier)
-            return
-        }
-        if let running = NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier).first,
-           NSWorkspace.shared.frontmostApplication?.processIdentifier == running.processIdentifier, !running.isHidden {
-            running.hide()
             return
         }
         launch(url, name: bundleIdentifier)

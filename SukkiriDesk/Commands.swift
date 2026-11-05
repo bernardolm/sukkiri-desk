@@ -43,8 +43,8 @@ final class CommandController {
         }
         guard WindowControl.isTrusted else {
             WindowControl.requestPermissionOnce()
-            // Sem a permissão, só a alternância de apps dos botões funciona.
-            if let bundleIdentifier = controls.toggleApps[command] { runningApplications.toggle(bundleIdentifier) }
+            // Sem a permissão, só os botões que trazem um app para a frente funcionam.
+            if let bundleIdentifier = controls.toggleApps[command] { runningApplications.bringToFront(bundleIdentifier) }
             return
         }
         switch command {
@@ -58,7 +58,7 @@ final class CommandController {
             if let app, let shortcut = app.bundleIdentifier.flatMap({ controls.apps[$0]?[command] }) ?? Self.defaultShortcuts[command] {
                 send(shortcut, to: app)
             } else if let bundleIdentifier = controls.toggleApps[command] {
-                runningApplications.toggle(bundleIdentifier)
+                runningApplications.bringToFront(bundleIdentifier)
             }
         case .muteMicrophone: break // tratado antes da permissão
         }
