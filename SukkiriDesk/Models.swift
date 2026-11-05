@@ -32,10 +32,10 @@ struct DeskConfiguration: Sendable {
     static let displayCells = ["a1", "a2", "a3", "a4", "b1", "b2", "b3", "b4"]
     /// Disposição sugerida, usada quando o YAML não tem a seção `display`.
     static let defaultDisplay: [String: DisplayWidget] = [
-        "a1": .app, "b1": .vpn,
-        "a2": .cpu, "b2": .weekday,
-        "a3": .mem, "b3": .date,
-        "a4": .gpu, "b4": .mic,
+        "a1": .app, "b1": .mic,
+        "a2": .cpu, "b2": .vpn,
+        "a3": .gpu, "b3": .date,
+        "a4": .mem, "b4": .weekday,
     ]
 }
 
