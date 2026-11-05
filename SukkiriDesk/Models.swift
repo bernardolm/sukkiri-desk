@@ -59,12 +59,12 @@ struct ControlsConfiguration: Sendable {
     var shortcuts: [DeskCommand: KeyShortcut] = [:]
     /// Por bundle identifier: o atalho que cada botão (e, se o app não usar o padrão, cada troca de aba) envia ao app.
     var apps: [String: [DeskCommand: KeyShortcut]] = [:]
-    /// App que cada botão exibe e esconde quando o app escolhido não tem atalho para ele.
+    /// App que cada botão traz para a frente quando o app escolhido não tem atalho para ele.
     var toggleApps: [DeskCommand: String] = [:]
-    /// Cor da luz de cada botão do dispositivo, acesa enquanto o app de `toggle-app` dele está visível.
+    /// Cor da luz de cada botão do dispositivo, acesa enquanto o app de `toggle-app` dele está na frente.
     var lightColors: [DeskCommand: LightColor] = [:]
-    /// Brilho das luzes, de 0 a 1 (o padrão do dispositivo, 1, é forte demais).
-    var lightBrightness = 0.3
+    /// Brilho das luzes, de 0 a 1: o canal mais forte do LED vai a esse tanto do máximo, mantendo o tom (como o V do HSV). O de fábrica, 1, é forte demais.
+    var lightBrightness = 0.2
 }
 
 /// Cor RGB de uma luz, escrita no YAML como `"#7e56c2"`.
@@ -87,10 +87,21 @@ struct LightColor: Equatable, Sendable {
         self.init(red: UInt8(value >> 16 & 0xFF), green: UInt8(value >> 8 & 0xFF), blue: UInt8(value & 0xFF))
     }
 
-    func scaled(by factor: Double) -> LightColor {
-        func scale(_ component: UInt8) -> UInt8 { UInt8((Double(component) * min(max(factor, 0), 1)).rounded()) }
-        return LightColor(red: scale(red), green: scale(green), blue: scale(blue))
+    /// Valores para o LED RGB do dispositivo, que mostrariam a cor da tela bem diferente (o #7e56c2 aparecia azul-acinzentado, quase branco): converte da escala de tela (sRGB) para a intensidade linear do LED, corrige o equilíbrio dos canais e escala para o brilho pedido, com o canal mais forte em `brightness` x 255 e o tom mantido. Os ganhos vêm de calibrar o #7e56c2 a olho no O3C++ (ficou parecido com 130, 10, 140); outras cores podem pedir ajuste.
+    func ledColor(brightness: Double) -> LightColor {
+        func linear(_ component: UInt8) -> Double {
+            let value = Double(component) / 255
+            return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+        }
+        let channels = [linear(red) * Self.ledGains.red, linear(green) * Self.ledGains.green, linear(blue) * Self.ledGains.blue]
+        guard let strongest = channels.max(), strongest > 0 else { return .off }
+        let scale = 255 * min(max(brightness, 0), 1) / strongest
+        let values = channels.map { UInt8(min(255, ($0 * scale).rounded())) }
+        return LightColor(red: values[0], green: values[1], blue: values[2])
     }
+
+    /// Ganho de cada canal do LED (o verde aparece muito mais forte que o vermelho).
+    private static let ledGains = (red: 2.44, green: 0.41, blue: 1.0)
 }
 
 struct AppGroup: Identifiable, Sendable {

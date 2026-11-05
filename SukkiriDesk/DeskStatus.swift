@@ -40,6 +40,7 @@ final class DeskStatusCenter {
     private var controls = ControlsConfiguration()
     private var activationObserver: NSObjectProtocol?
     private var appObservers: [NSObjectProtocol] = []
+    private var lightTimer: Timer?
     private var microphoneObserver: MicrophoneObserver?
     private var usageTimer: Timer?
     private var usage = SystemUsage()
@@ -54,12 +55,13 @@ final class DeskStatusCenter {
             let name = (notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.localizedName ?? ""
             MainActor.assumeIsolated { DeskStatusCenter.shared.status.frontApp = name }
         }
-        // Luzes dos botões: acompanham se o app de `toggle-app` de cada um está visível (aberto e não oculto).
+        // Luzes dos botões: acesas enquanto o app de `toggle-app` de cada um está na frente, com alguma janela na tela. Minimizar não gera aviso do NSWorkspace, então também há uma conferência a cada segundo.
         let center = NSWorkspace.shared.notificationCenter
         appObservers = [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification, NSWorkspace.didHideApplicationNotification, NSWorkspace.didUnhideApplicationNotification, NSWorkspace.didActivateApplicationNotification].map {
             center.addObserver(forName: $0, object: nil, queue: .main) { _ in MainActor.assumeIsolated { DeskStatusCenter.shared.updateLights() } }
         }
         updateLights()
+        lightTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in MainActor.assumeIsolated { DeskStatusCenter.shared.updateLights() } }
         microphoneObserver = MicrophoneObserver { DeskStatusCenter.shared.status.microphoneMuted = Microphone.isMuted() }
         _ = usage.sample()
         usageTimer = Timer.scheduledTimer(withTimeInterval: Self.usageInterval, repeats: true) { _ in
@@ -82,6 +84,7 @@ final class DeskStatusCenter {
         appObservers = []
         microphoneObserver?.close()
         usageTimer?.invalidate()
+        lightTimer?.invalidate()
         devices.forEach { $0.close() }
         devices = []
     }
@@ -95,12 +98,18 @@ final class DeskStatusCenter {
 
     private func updateLights() {
         var lights: [DeskCommand: LightColor] = [:]
-        for (command, color) in controls.lightColors {
-            guard let bundleIdentifier = controls.toggleApps[command] else { continue }
-            let visible = NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier).contains { !$0.isHidden && !$0.isTerminated }
-            if visible { lights[command] = color }
+        if let front = NSWorkspace.shared.frontmostApplication, !front.isHidden, Self.hasWindowOnScreen(front.processIdentifier) {
+            for (command, color) in controls.lightColors where controls.toggleApps[command] == front.bundleIdentifier {
+                lights[command] = color.ledColor(brightness: controls.lightBrightness)
+            }
         }
         status.buttonLights = lights
+    }
+
+    /// Alguma janela comum (camada 0) do app na tela; janelas minimizadas não contam.
+    private static func hasWindowOnScreen(_ pid: pid_t) -> Bool {
+        let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        return windows.contains { ($0[kCGWindowOwnerPID as String] as? pid_t) == pid && ($0[kCGWindowLayer as String] as? Int) == 0 }
     }
 
     /// Chamado pela lista do direcional: as linhas do HUD, ou nil quando ela some.

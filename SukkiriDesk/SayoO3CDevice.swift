@@ -34,7 +34,7 @@ final class SayoO3CDevice: DeskDevice {
     private static let keyCommands: [DeskCommand] = [
         .button1, .button2, .button3, .button4, // 4 teclas, da esquerda para a direita
         .previousApp, .previousWindow, .nextWindow, .nextApp, // direcional: cima, esquerda, direita, baixo
-        .previousTab, .nextTab, .muteMicrophone, // potenciômetro: esquerda, direita, apertar
+        .nextTab, .previousTab, .muteMicrophone, // potenciômetro: direita, esquerda, apertar (pela fábrica, o 8 seria abaixar o volume; na prática, o 8 é o giro para a direita)
     ]
 
     init() {
@@ -173,12 +173,13 @@ final class SayoO3CDevice: DeskDevice {
         }
     }
 
-    /// Envia um comando (tamanho, comando, índice e dados) num pacote de 1024 bytes: ID do relatório, eco, soma de 16 bits de todo o pacote e o comando.
+    /// Envia um comando (tamanho, comando, índice e dados) num pacote de 1024 bytes: ID do relatório, eco (`0x12`), soma de 16 bits de todo o pacote e o comando.
     private func send(_ command: [UInt8]) {
         guard let device else { return }
         var packet = [UInt8](repeating: 0, count: Self.packetSize)
         packet[0] = Self.reportID
-        packet[1] = 0x03
+        // Mesmo byte de eco do driver web: com 0x03 (o do o3cview), tela e teclas mudavam, mas as luzes não.
+        packet[1] = 0x12
         packet.replaceSubrange(4..<4 + command.count, with: command)
         var sum: UInt16 = 0
         for i in stride(from: 0, to: packet.count, by: 2) { sum &+= UInt16(packet[i]) | UInt16(packet[i + 1]) << 8 }
