@@ -6,8 +6,7 @@ enum Microphone {
     /// Liga ou desliga o mudo. Retorna o novo estado (true = mudo), ou nil se não houver microfone ou ele não aceitar mudo nem volume.
     @discardableResult
     static func toggleMute() -> Bool? {
-        let system = AudioObjectID(kAudioObjectSystemObject)
-        guard let device: AudioObjectID = value(system, address(kAudioHardwarePropertyDefaultInputDevice, scope: kAudioObjectPropertyScopeGlobal)), device != kAudioObjectUnknown else {
+        guard let device = defaultInputDevice() else {
             NSLog("Sem microfone padrão para pôr no mudo")
             return nil
         }
@@ -17,8 +16,7 @@ enum Microphone {
             return set(device, mute, to: muted) ? muted == 1 : nil
         }
         // Sem a propriedade de mudo, o volume de entrada vai a zero e, ao sair do mudo, volta ao de antes (guardado por dispositivo, para sobreviver a um reinício do app).
-        let main = address(kAudioDevicePropertyVolumeScalar)
-        let channels = isSettable(device, main) ? [main] : Array((1...32).lazy.map { address(kAudioDevicePropertyVolumeScalar, element: $0) }.prefix { isSettable(device, $0) })
+        let channels = volumeChannels(of: device)
         guard !channels.isEmpty else {
             NSLog("O microfone padrão não aceita mudo nem volume")
             return nil
@@ -36,7 +34,27 @@ enum Microphone {
         return !isMuted
     }
 
-    private static func address(_ selector: AudioObjectPropertySelector, scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeInput, element: AudioObjectPropertyElement = kAudioObjectPropertyElementMain) -> AudioObjectPropertyAddress {
+    /// Estado atual do mudo do microfone padrão (com volume zero contando como mudo, para microfones sem a propriedade de mudo), ou nil se não houver microfone.
+    static func isMuted() -> Bool? {
+        guard let device = defaultInputDevice() else { return nil }
+        let mute = address(kAudioDevicePropertyMute)
+        if isSettable(device, mute), let current: UInt32 = value(device, mute) { return current != 0 }
+        let volumes = volumeChannels(of: device).compactMap { value(device, $0) as Float32? }
+        return volumes.isEmpty ? false : volumes.allSatisfy { $0 == 0 }
+    }
+
+    static func defaultInputDevice() -> AudioObjectID? {
+        let device: AudioObjectID? = value(AudioObjectID(kAudioObjectSystemObject), address(kAudioHardwarePropertyDefaultInputDevice, scope: kAudioObjectPropertyScopeGlobal))
+        return device == kAudioObjectUnknown ? nil : device
+    }
+
+    /// Volume de entrada ajustável: o elemento principal ou, se ele não existir, cada canal.
+    static func volumeChannels(of device: AudioObjectID) -> [AudioObjectPropertyAddress] {
+        let main = address(kAudioDevicePropertyVolumeScalar)
+        return isSettable(device, main) ? [main] : Array((1...32).lazy.map { address(kAudioDevicePropertyVolumeScalar, element: $0) }.prefix { isSettable(device, $0) })
+    }
+
+    static func address(_ selector: AudioObjectPropertySelector, scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeInput, element: AudioObjectPropertyElement = kAudioObjectPropertyElementMain) -> AudioObjectPropertyAddress {
         AudioObjectPropertyAddress(mSelector: selector, mScope: scope, mElement: element)
     }
 
@@ -66,5 +84,49 @@ enum Microphone {
         var size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
         guard AudioObjectGetPropertyData(device, &address, 0, nil, &size, &uid) == noErr, let uid else { return nil }
         return uid.takeRetainedValue() as String
+    }
+}
+
+/// Avisa quando o estado do mudo pode ter mudado: troca do microfone padrão, ou mudo e volume do microfone mudados por qualquer app (inclusive Ajustes do Sistema).
+@MainActor
+final class MicrophoneObserver {
+    private let onChange: @MainActor () -> Void
+    private var device: AudioObjectID?
+    private var deviceListeners: [AudioObjectPropertyAddress] = []
+    /// Os avisos chegam na fila principal (`.main`).
+    private lazy var listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+        MainActor.assumeIsolated { self?.changed() }
+    }
+
+    init(onChange: @escaping @MainActor () -> Void) {
+        self.onChange = onChange
+        var system = Microphone.address(kAudioHardwarePropertyDefaultInputDevice, scope: kAudioObjectPropertyScopeGlobal)
+        AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &system, .main, listener)
+        watchDevice()
+    }
+
+    func close() {
+        var system = Microphone.address(kAudioHardwarePropertyDefaultInputDevice, scope: kAudioObjectPropertyScopeGlobal)
+        AudioObjectRemovePropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &system, .main, listener)
+        unwatchDevice()
+    }
+
+    private func changed() {
+        if Microphone.defaultInputDevice() != device { watchDevice() }
+        onChange()
+    }
+
+    private func watchDevice() {
+        unwatchDevice()
+        guard let device = Microphone.defaultInputDevice() else { return }
+        self.device = device
+        deviceListeners = [Microphone.address(kAudioDevicePropertyMute)] + Microphone.volumeChannels(of: device)
+        for var address in deviceListeners { AudioObjectAddPropertyListenerBlock(device, &address, .main, listener) }
+    }
+
+    private func unwatchDevice() {
+        if let device { for var address in deviceListeners { AudioObjectRemovePropertyListenerBlock(device, &address, .main, listener) } }
+        device = nil
+        deviceListeners = []
     }
 }

@@ -21,6 +21,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             presentConfigurationError(error)
         }
         registerForLoginItem()
+        // Visor do dispositivo (por enquanto, o do SayoDevice O3C++): app da frente, lista do direcional, uso do sistema e microfone.
+        DeskStatusCenter.shared.start()
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        DeskStatusCenter.shared.stop()
     }
 
     /// Recarrega a barra quando o YAML muda fora do app. Gravações do próprio app (arrastar a barra, trocar app de grupo) não recarregam. Se o YAML ficar inválido, a barra continua como estava.
@@ -39,6 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Atalhos globais da seção `controls` (enviados, por exemplo, pelo direcional, pelo potenciômetro e pelos botões do SayoDevice). Acionar um deles fecha a faixa do grupo aberto.
     private func startCommands(_ configuration: DeskConfiguration) {
+        DeskStatusCenter.shared.configure(configuration.controls)
         commandController = CommandController(controls: configuration.controls, runningApplications: runningApplications) { [weak self] in
             self?.panelController?.closeStrip()
         }
