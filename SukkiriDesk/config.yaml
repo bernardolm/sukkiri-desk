@@ -28,6 +28,8 @@ controls:
   next-tab: f17
   button-1: f18
   button-2: f19
+  # Apertar o potenciômetro: liga e desliga o mudo do microfone padrão (configurar o clique no driver da Sayo para enviar F20).
+  mute-microphone: f20
   # Sem atalho definido para o app escolhido, cada botão exibe e esconde, em alternância, este app.
   toggle-app:
     button-1: com.github.wez.wezterm

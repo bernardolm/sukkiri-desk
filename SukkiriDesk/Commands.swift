@@ -36,6 +36,11 @@ final class CommandController {
 
     private func perform(_ command: DeskCommand) {
         willPerform()
+        // O mudo do microfone não depende do app escolhido nem da permissão de Acessibilidade.
+        if command == .muteMicrophone {
+            Microphone.toggleMute()
+            return
+        }
         guard WindowControl.isTrusted else {
             WindowControl.requestPermissionOnce()
             // Sem a permissão, só a alternância de apps dos botões funciona.
@@ -55,6 +60,7 @@ final class CommandController {
             } else if let bundleIdentifier = controls.toggleApps[command] {
                 runningApplications.toggle(bundleIdentifier)
             }
+        case .muteMicrophone: break // tratado antes da permissão
         }
     }
 

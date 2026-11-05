@@ -43,6 +43,8 @@ enum DeskCommand: String, CaseIterable, Sendable {
     case nextTab = "next-tab"
     case button1 = "button-1"
     case button2 = "button-2"
+    /// Liga e desliga o mudo do microfone padrão (apertar o potenciômetro).
+    case muteMicrophone = "mute-microphone"
 
     var isButton: Bool { self == .button1 || self == .button2 }
     /// Comandos que enviam um atalho de teclado ao app escolhido, definível por app.
