@@ -54,18 +54,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Ícone na barra de status, que mostra que o app está ativo (ele não aparece no Dock). Provisório até haver um logo.
     private func installStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "tray.full", accessibilityDescription: "Sukkiri Desk")
-        item.button?.toolTip = "Sukkiri Desk"
+        item.button?.image = NSImage(systemSymbolName: "tray.full", accessibilityDescription: "SukkiriDesk")
+        item.button?.toolTip = "SukkiriDesk"
         let menu = NSMenu()
-        menu.addItem(NSMenuItem(title: "Encerrar Sukkiri Desk", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        menu.addItem(NSMenuItem(title: "Encerrar SukkiriDesk", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         item.menu = menu
         statusItem = item
     }
 
+    /// Registra o app para abrir com a sessão. Se o app mudou de lugar ou de nome (como de `Sukkiri Desk.app` para `SukkiriDesk.app`), o registro antigo aponta para o caminho velho; nesse caso ele é refeito.
     private func registerForLoginItem() {
-        guard SMAppService.mainApp.status == .notRegistered else { return }
-        do { try SMAppService.mainApp.register() }
-        catch { NSLog("Não foi possível registrar início com sessão: %@", error.localizedDescription) }
+        let key = "loginItemPath"
+        let path = Bundle.main.bundlePath
+        let moved = UserDefaults.standard.string(forKey: key) != path
+        guard SMAppService.mainApp.status == .notRegistered || moved else { return }
+        if moved { try? SMAppService.mainApp.unregister() }
+        do {
+            try SMAppService.mainApp.register()
+            UserDefaults.standard.set(path, forKey: key)
+        } catch { NSLog("Não foi possível registrar início com sessão: %@", error.localizedDescription) }
     }
 
     private func presentConfigurationError(_ error: Error) {

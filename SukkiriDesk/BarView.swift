@@ -518,7 +518,7 @@ private final class WindowDragView: NSView {
     override func menu(for event: NSEvent) -> NSMenu? {
         HoverLabel.shared.hide()
         let menu = NSMenu()
-        let quit = NSMenuItem(title: "Encerrar Sukkiri Desk", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let quit = NSMenuItem(title: "Encerrar SukkiriDesk", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         quit.target = NSApp
         menu.addItem(quit)
         return menu
