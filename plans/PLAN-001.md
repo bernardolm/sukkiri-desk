@@ -1,6 +1,6 @@
-# PLAN-001: v0.0.1 compilável do Sukkiri Desk
+# PLAN-001: v0.0.1 compilável do SukkiriDesk
 
-Plano para construir a primeira versão do Sukkiri Desk: engenharia e arquitetura do app para macOS em Swift.
+Plano para construir a primeira versão do SukkiriDesk: engenharia e arquitetura do app para macOS em Swift.
 
 Contexto do produto, hipóteses e sugestões ficam em [`docs/visao.md`](../docs/visao.md) e [`docs/contexto.md`](../docs/contexto.md). Este arquivo trata só de como construir o app quando a especificação estiver pronta.
 
@@ -85,14 +85,15 @@ Rascunho a validar, a partir das APIs listadas no `docs/visao.md`:
 - [x] Comando de build reproduzível pelo terminal. Para compilar e abrir o app (ele não aparece no Dock; mostra um ícone na barra de status enquanto está aberto):
 
   ```bash
-  xcodebuild -project SukkiriDesk.xcodeproj -scheme "Sukkiri Desk" -configuration Debug -derivedDataPath .build build
-  open "/Applications/Sukkiri Desk.app"
+  xcodebuild -project SukkiriDesk.xcodeproj -scheme "SukkiriDesk" -configuration Debug -derivedDataPath .build build
+  open "/Applications/SukkiriDesk.app"
   ```
 
-  Para fechar: "Encerrar Sukkiri Desk" no menu do botão direito no fundo da barra ou no menu do ícone na barra de status, ou `pkill -x "Sukkiri Desk"`. O app se registra para abrir com a sessão (`SMAppService.mainApp`) a partir do caminho de onde foi aberto.
+  Para fechar: "Encerrar SukkiriDesk" no menu do botão direito no fundo da barra ou no menu do ícone na barra de status, ou `pkill -x "SukkiriDesk"`. O app se registra para abrir com a sessão (`SMAppService.mainApp`) a partir do caminho de onde foi aberto.
 - [x] Assinatura com identidade fixa. No início o build saía assinado ad hoc (`CODE_SIGNING_ALLOWED = NO`), e a permissão de Acessibilidade, usada para minimizar e restaurar janelas, se perdia a cada build. Entre a identidade gratuita do Xcode (Apple ID) e um certificado autoassinado local, o Bernardo escolheu o certificado autoassinado.
-  - Identidade: certificado "Sukkiri Desk Local Signing" (RSA 2048, 10 anos, uso `codeSigning`), com a chave privada só no keychain de login desta máquina. Não confiável para o sistema (`CSSMERR_TP_NOT_TRUSTED`), ele assina normalmente, mas no macOS 27.0.1 (2026-10-30) a permissão de Acessibilidade voltou a se perder a cada build: o banco do TCC (`/Library/Application Support/com.apple.TCC/TCC.db`, serviço `kTCCServiceAccessibility`) gravou para o app um requisito `cdhash H"…"`, preso ao build em que a permissão foi dada, em vez do requisito designado. O app continua marcado como autorizado em Ajustes do Sistema, mas cada build novo é recusado e o pedido de permissão reaparece. O TCC só usa o requisito designado quando a cadeia do certificado é confiável; por isso o certificado precisa de confiança para assinatura de código no keychain de login (passos abaixo). Confirmado em 2026-10-30: com a confiança, a permissão concedida de novo ficou gravada com o requisito designado, e um build seguinte, com outro CDHash, continuou autorizado, sem o pedido reaparecer.
-  - Projeto: `CODE_SIGNING_ALLOWED = YES`, `CODE_SIGN_STYLE = Manual`, `CODE_SIGN_IDENTITY = "Sukkiri Desk Local Signing"`. O requisito designado fica `identifier "pro.loureiro.sukkiri-desk" and certificate root = H"<hash do certificado>"`, estável entre builds.
+  - Identidade: certificado "SukkiriDesk Local Signing" (RSA 2048, 10 anos, uso `codeSigning`), com a chave privada só no keychain de login desta máquina. Não confiável para o sistema (`CSSMERR_TP_NOT_TRUSTED`), ele assina normalmente, mas no macOS 27.0.1 (2026-10-30) a permissão de Acessibilidade voltou a se perder a cada build: o banco do TCC (`/Library/Application Support/com.apple.TCC/TCC.db`, serviço `kTCCServiceAccessibility`) gravou para o app um requisito `cdhash H"…"`, preso ao build em que a permissão foi dada, em vez do requisito designado. O app continua marcado como autorizado em Ajustes do Sistema, mas cada build novo é recusado e o pedido de permissão reaparece. O TCC só usa o requisito designado quando a cadeia do certificado é confiável; por isso o certificado precisa de confiança para assinatura de código no keychain de login (passos abaixo). Confirmado em 2026-10-30: com a confiança, a permissão concedida de novo ficou gravada com o requisito designado, e um build seguinte, com outro CDHash, continuou autorizado, sem o pedido reaparecer.
+  - Em 05/11/2026, quando o nome passou a ser escrito junto, o certificado foi recriado como "SukkiriDesk Local Signing" (o anterior, "Sukkiri Desk Local Signing", foi apagado do keychain), com confiança para assinatura de código dada pelo Bernardo e as permissões de Acessibilidade e Monitoramento de Entrada concedidas de novo. No mesmo dia, o produto e o alvo do Xcode passaram de "Sukkiri Desk" para `SukkiriDesk` (o app instalado é `/Applications/SukkiriDesk.app`), e o registro de início com a sessão passou a ser refeito sozinho quando o caminho do app muda (`loginItemPath` em `UserDefaults`).
+  - Projeto: `CODE_SIGNING_ALLOWED = YES`, `CODE_SIGN_STYLE = Manual`, `CODE_SIGN_IDENTITY = "SukkiriDesk Local Signing"`. O requisito designado fica `identifier "pro.loureiro.sukkiri-desk" and certificate root = H"<hash do certificado>"`, estável entre builds.
   - Em outra máquina, ou se o certificado se perder, recriar com o mesmo nome (a permissão de Acessibilidade precisa ser concedida de novo, porque o hash muda):
 
     ```bash
@@ -102,7 +103,7 @@ Rascunho a validar, a partir das APIs listadas no `docs/visao.md`:
     x509_extensions = ext
     prompt = no
     [dn]
-    CN = Sukkiri Desk Local Signing
+    CN = SukkiriDesk Local Signing
     O = loureiro.pro
     [ext]
     basicConstraints = critical,CA:false
@@ -112,19 +113,19 @@ Rascunho a validar, a partir das APIs listadas no `docs/visao.md`:
     CNF
     /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 3650 -config cert.cnf
     P=$(/usr/bin/openssl rand -hex 16)
-    /usr/bin/openssl pkcs12 -export -inkey key.pem -in cert.pem -name "Sukkiri Desk Local Signing" -out id.p12 -passout pass:$P
+    /usr/bin/openssl pkcs12 -export -inkey key.pem -in cert.pem -name "SukkiriDesk Local Signing" -out id.p12 -passout pass:$P
     security import id.p12 -k ~/Library/Keychains/login.keychain-db -P $P -T /usr/bin/codesign
     rm -f key.pem id.p12
     ```
   - Confiança só para assinatura de código (pede a senha do usuário), depois apagar a permissão antiga presa ao hash e concedê-la de novo, uma vez, ao abrir o app:
 
     ```bash
-    security find-certificate -c "Sukkiri Desk Local Signing" -p > /tmp/sukkiri-cert.pem
+    security find-certificate -c "SukkiriDesk Local Signing" -p > /tmp/sukkiri-cert.pem
     security add-trusted-cert -r trustRoot -p codeSign -k ~/Library/Keychains/login.keychain-db /tmp/sukkiri-cert.pem
     tccutil reset Accessibility pro.loureiro.sukkiri-desk
     ```
   - Para conferir: `sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "select hex(csreq) from access where client = 'pro.loureiro.sukkiri-desk'"`. Com o requisito designado, o valor é longo e contém o hash do certificado; com `cdhash`, é curto (`FADE0C00000000280000000100000008…`).
-- [x] Instalação local: o target tem uma fase de build "Instalar em /Applications", que roda ao fim de todo build, apaga o `Sukkiri Desk.app` antigo de `/Applications`, copia o novo com `ditto` e assina a cópia com a mesma identidade (`EXPANDED_CODE_SIGN_IDENTITY`). Para isso a fase precisa de `ENABLE_USER_SCRIPT_SANDBOXING = NO`. Tentou-se antes gerar o app direto em `/Applications` com `DEPLOYMENT_LOCATION`, mas o build falhou com "Cycle inside a single target". O app em execução não é reiniciado pelo build.
+- [x] Instalação local: o target tem uma fase de build "Instalar em /Applications", que roda ao fim de todo build, apaga o `SukkiriDesk.app` antigo de `/Applications`, copia o novo com `ditto` e assina a cópia com a mesma identidade (`EXPANDED_CODE_SIGN_IDENTITY`). Para isso a fase precisa de `ENABLE_USER_SCRIPT_SANDBOXING = NO`. Tentou-se antes gerar o app direto em `/Applications` com `DEPLOYMENT_LOCATION`, mas o build falhou com "Cycle inside a single target". O app em execução não é reiniciado pelo build.
 - [ ] Início junto com o login (se a especificação pedir).
 - [ ] Depois da validação do conceito, avaliar um script para esconder e restaurar o Dock nativo (comandos em `docs/visao.md`, "Limitações conhecidas"). Isso não integra a primeira versão de validação.
 

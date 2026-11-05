@@ -1,6 +1,6 @@
-# Visão do projeto: Sukkiri Desk
+# Visão do projeto: SukkiriDesk
 
-Sukkiri Desk é um app pessoal para macOS. Ele começa como um dock personalizado e pode ir além dele: a hipótese de produto é ajudar a deixar toda a área de trabalho arrumada. A motivação, o propósito, as referências e a origem do nome estão em [`contexto.md`](contexto.md).
+SukkiriDesk é um app pessoal para macOS. Ele começa como um dock personalizado e pode ir além dele: a hipótese de produto é ajudar a deixar toda a área de trabalho arrumada. A motivação, o propósito, as referências e a origem do nome estão em [`contexto.md`](contexto.md).
 
 - Nome do repositório: `sukkiri-desk`.
 - Domínio usado nos identificadores: `loureiro.pro` (do Bernardo). Uma página do app pode vir a existir num subdomínio dele.
@@ -9,13 +9,13 @@ Sukkiri Desk é um app pessoal para macOS. Ele começa como um dock personalizad
 
 ## O que é
 
-O Sukkiri Desk é um app nativo para macOS que complementa o Dock do sistema e organiza a experiência de uso da área de trabalho, feito para uso pessoal. Não será distribuído nem publicado na App Store.
+O SukkiriDesk é um app nativo para macOS que complementa o Dock do sistema e organiza a experiência de uso da área de trabalho, feito para uso pessoal. Não será distribuído nem publicado na App Store.
 
 ## Princípio de integração, não duplicação
 
-O Sukkiri Desk não pretende substituir ferramentas que já executam muito bem uma função específica. Sempre que fizer sentido, deve **integrar e orquestrar ferramentas existentes**, deixando que cada uma faça aquilo em que já é boa. A integração entre apps é desejável e bem-vinda.
+O SukkiriDesk não pretende substituir ferramentas que já executam muito bem uma função específica. Sempre que fizer sentido, deve **integrar e orquestrar ferramentas existentes**, deixando que cada uma faça aquilo em que já é boa. A integração entre apps é desejável e bem-vinda.
 
-Por exemplo, o usuário poderá abrir um grupo de trabalho — como o grupo de programação — definido em uma configuração. Essa configuração poderá indicar quais apps abrir e como deseja que suas janelas sejam organizadas. O Sukkiri Desk deverá delegar o posicionamento das janelas ao Rectangle, que já oferece essa funcionalidade, em vez de criar um sistema próprio para competir com ele.
+Por exemplo, o usuário poderá abrir um grupo de trabalho — como o grupo de programação — definido em uma configuração. Essa configuração poderá indicar quais apps abrir e como deseja que suas janelas sejam organizadas. O SukkiriDesk deverá delegar o posicionamento das janelas ao Rectangle, que já oferece essa funcionalidade, em vez de criar um sistema próprio para competir com ele.
 
 Exemplos de ferramentas que podem cumprir papéis complementares:
 
@@ -27,7 +27,7 @@ Exemplos de ferramentas que podem cumprir papéis complementares:
 
 **Prioridade para automações:** quando uma automação nativa do macOS conseguir cumprir o objetivo desejado, ela deve ser preferida. Ferramentas externas são alternativas quando oferecem uma capacidade necessária que a solução nativa não atende adequadamente. Gestos têm baixa prioridade para este usuário e não devem orientar as primeiras etapas de implementação.
 
-Esses são exemplos para avaliar, não dependências obrigatórias nem uma lista fechada. O Sukkiri Desk deve coordenar as ferramentas que o usuário já utiliza quando houver um mecanismo de integração adequado.
+Esses são exemplos para avaliar, não dependências obrigatórias nem uma lista fechada. O SukkiriDesk deve coordenar as ferramentas que o usuário já utiliza quando houver um mecanismo de integração adequado.
 
 A integração deve ser projetada conforme as possibilidades reais oferecidas pelo macOS e por cada app externo; não se deve presumir que exista uma API ou mecanismo de automação adequado antes de investigá-lo.
 
@@ -49,7 +49,7 @@ Já testei outros apps de dock e várias configurações. Nenhum chegou ao que e
 - **Configuração simples.** No início, um arquivo YAML em `~/.sukkiri/config.yaml` em vez de tela de preferências.
 - **Leve e nativo.** Binário compilado, baixo consumo de memória e CPU.
 - **UI nativa do macOS.** Usar componentes, design system, estilo e padrões visuais nativos do macOS. Qualquer desvio deve ser pedido expressamente antes de ser adotado.
-- **Integração antes de reimplementação.** Preferir coordenar ferramentas existentes que já resolvam bem uma necessidade, em vez de duplicar suas funcionalidades no Sukkiri Desk.
+- **Integração antes de reimplementação.** Preferir coordenar ferramentas existentes que já resolvam bem uma necessidade, em vez de duplicar suas funcionalidades no SukkiriDesk.
 
 ## Hipóteses técnicas a validar
 
@@ -82,7 +82,7 @@ Ponto de atenção a confirmar: o macOS associa essas permissões à assinatura 
 
 ## Limitações conhecidas
 
-1. **O Dock nativo não pode ser eliminado.** O mesmo processo controla Mission Control, Spaces, Cmd+Tab e tela cheia. Durante a validação do conceito, ele permanece visível e o Sukkiri Desk convive com ele em outra posição. Depois da validação, esconder o Dock e usar o Sukkiri Desk no lugar dele pode ser avaliado:
+1. **O Dock nativo não pode ser eliminado.** O mesmo processo controla Mission Control, Spaces, Cmd+Tab e tela cheia. Durante a validação do conceito, ele permanece visível e o SukkiriDesk convive com ele em outra posição. Depois da validação, esconder o Dock e usar o SukkiriDesk no lugar dele pode ser avaliado:
    ```sh
    defaults write com.apple.dock autohide -bool true
    defaults write com.apple.dock autohide-delay -float 1000
@@ -100,7 +100,7 @@ Ponto de atenção a confirmar: o macOS associa essas permissões à assinatura 
 
 ## Convivência com o Dock nativo durante a validação
 
-Enquanto o conceito estiver em validação, o Sukkiri Desk deve conviver com o Dock nativo, sem tentar substituí-lo. Para evitar sobreposição, a barra deve ter posição configurável. O padrão inicial sugerido é o limite esquerdo da tela; outras posições só devem ser usadas quando configuradas pelo usuário.
+Enquanto o conceito estiver em validação, o SukkiriDesk deve conviver com o Dock nativo, sem tentar substituí-lo. Para evitar sobreposição, a barra deve ter posição configurável. O padrão inicial sugerido é o limite esquerdo da tela; outras posições só devem ser usadas quando configuradas pelo usuário.
 
 ## Fases
 
@@ -123,7 +123,7 @@ As definições concretas para a primeira versão compilável estão em [`especi
 
 ### Would-have: integração com keypads e mini keyboards USB
 
-O app poderá futuramente integrar-se a devices USB como mini keyboards e keypads, permitindo acionar comandos do Sukkiri Desk por seus botões e exibir no próprio device informações de status suportadas por ele. Esse recurso é um **would-have**, não um **must-have**, e não deve bloquear ou atrasar as funcionalidades centrais do app.
+O app poderá futuramente integrar-se a devices USB como mini keyboards e keypads, permitindo acionar comandos do SukkiriDesk por seus botões e exibir no próprio device informações de status suportadas por ele. Esse recurso é um **would-have**, não um **must-have**, e não deve bloquear ou atrasar as funcionalidades centrais do app.
 
 - **Dispositivo inicial para teste:** Sayodevice O3C++.
 - **Camada de drivers por dispositivo:** prever uma abstração no código que isole as particularidades de cada modelo. Cada driver deverá traduzir os recursos e eventos específicos do device para uma interface comum usada pelo app, respeitando as diferenças de componentes, botões, telas, LEDs e outras funcionalidades que cada modelo realmente oferecer.

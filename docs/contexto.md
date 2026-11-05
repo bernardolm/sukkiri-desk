@@ -1,6 +1,6 @@
-# Sukkiri Desk: contexto
+# SukkiriDesk: contexto
 
-Este documento reúne os porquês do Sukkiri Desk: motivação, propósito, referências, o nome e o histórico de como se chegou a eles. Ele serve de base para a apresentação do app (README, descrição, subtítulo) e para hipóteses de design da especificação.
+Este documento reúne os porquês do SukkiriDesk: motivação, propósito, referências, o nome e o histórico de como se chegou a eles. Ele serve de base para a apresentação do app (README, descrição, subtítulo) e para hipóteses de design da especificação.
 
 "Área de trabalho", aqui, é tudo o que se usa no sistema operacional: dock, menus, barras, janelas, widgets. Não é só o desktop.
 
@@ -27,7 +27,7 @@ Deixar a área de trabalho do macOS arrumada e funcional. O objetivo **não** é
 
 O app deve ser **pragmático**: fácil de usar, leve, simples e prático. Esse é o núcleo dele, e por isso a palavra está no subtítulo ("um dock pragmático para macOS").
 
-## O nome: Sukkiri Desk
+## O nome: SukkiriDesk
 
 - ***Sukkiri*** (すっきり) é a expressão japonesa para a sensação depois de arrumar: limpo, leve, desobstruído, claro. Também se usa para a cabeça ("cabeça leve, clara"). Ela descreve o efeito que o app quer causar, e não a ferramenta.
 - ***Desk*** vem da "metáfora do desktop", o nome clássico de toda a interface gráfica (mesa, pastas, janelas). Também lembra a mesa física arrumada. Ela cobre a área de trabalho inteira, e não uma peça só, como "dock".
@@ -123,7 +123,7 @@ Aplicado ao app:
 
 Como o nome do app foi escolhido. O caminho foi mantido de propósito: ele ajudou a entender e definir o propósito do app, e não só o nome.
 
-**Nome atualmente usado: Sukkiri Desk.** O repositório se chama `sukkiri-desk`. Durante o brainstorm, o bundle identifier sugerido era `dev.bernardolm.sukkiri-desk`; a sugestão atual é `pro.loureiro.sukkiri-desk`, baseada no domínio `loureiro.pro`. A documentação usa o nome Sukkiri Desk como referência de trabalho.
+**Nome atualmente usado: SukkiriDesk**, escrito sempre junto, a pedido do Bernardo em 05/11/2026; até então se escrevia "Sukkiri Desk", separado, como na avaliação abaixo. No mesmo dia, o arquivo do app (de `Sukkiri Desk.app` para `SukkiriDesk.app`) e o alvo do Xcode também passaram ao nome junto; o certificado de assinatura também foi recriado como "SukkiriDesk Local Signing". O repositório se chama `sukkiri-desk`. Durante o brainstorm, o bundle identifier sugerido era `dev.bernardolm.sukkiri-desk`; a sugestão atual é `pro.loureiro.sukkiri-desk`, baseada no domínio `loureiro.pro`. A documentação usa o nome SukkiriDesk como referência de trabalho.
 
 ### Critérios
 
@@ -136,7 +136,7 @@ O nome deve transmitir algo objetivo, simples, pragmático e útil, sem soar fei
 - **Sugestão que guiou o nome de trabalho: "Sukkiri" (すっきり).** É a palavra que mais remete ao que se busca com o app: a sensação depois de arrumar (limpo, leve, desobstruído, claro), que em japonês também se usa para a cabeça ("cabeça leve, clara"). Ela entra como um adjetivo de algo: "Sukkiri + substantivo".
 - Falta escolher o substantivo. Ele deve cobrir a área de trabalho inteira (dock, menus, barras, janelas, widgets), e não uma peça só.
 
-### Sukkiri + substantivo (avaliação que levou a Sukkiri Desk)
+### Sukkiri + substantivo (avaliação que levou a SukkiriDesk)
 
 | Nome | O que o substantivo evoca | Avaliação |
 |---|---|---|

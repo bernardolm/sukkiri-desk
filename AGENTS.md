@@ -4,9 +4,9 @@ Instruções para qualquer pessoa, sessão, agente ou modelo que trabalhe neste 
 
 ## Projeto
 
-**Sukkiri Desk**: app de uso pessoal para macOS que deixa a área de trabalho arrumada e funcional. Começa por um dock que complementa ou substitui o Dock do sistema.
+**SukkiriDesk**: app de uso pessoal para macOS que deixa a área de trabalho arrumada e funcional. Começa por um dock que complementa ou substitui o Dock do sistema.
 
-- Nome do app: Sukkiri Desk.
+- Nome do app: SukkiriDesk, escrito sempre junto (em documentos, interface e mensagens).
 - Nome do repositório: `sukkiri-desk`.
 - Domínio usado nos identificadores: `loureiro.pro` (do Bernardo). Uma página do app pode vir a existir num subdomínio dele.
 - Bundle identifier: `pro.loureiro.sukkiri-desk`.
