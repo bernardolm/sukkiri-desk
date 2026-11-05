@@ -45,7 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Atalhos globais da seção `controls` (enviados, por exemplo, pelo direcional, pelo potenciômetro e pelos botões do SayoDevice). Acionar um deles fecha a faixa do grupo aberto.
     private func startCommands(_ configuration: DeskConfiguration) {
-        DeskStatusCenter.shared.configure(configuration.controls)
+        DeskStatusCenter.shared.configure(configuration)
         commandController = CommandController(controls: configuration.controls, runningApplications: runningApplications) { [weak self] in
             self?.panelController?.closeStrip()
         }

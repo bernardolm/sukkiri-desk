@@ -57,7 +57,6 @@ final class AppSwitcher {
         index = ((index + offset) % apps.count + apps.count) % apps.count
         let rows = SwitcherRow.rows(apps, selected: index)
         hud.show(rows)
-        DeskStatusCenter.shared.showSwitcher(rows)
         listTask?.cancel()
         listTask = Task { [weak self] in
             try? await Task.sleep(for: Self.listTimeout)
@@ -112,7 +111,6 @@ final class AppSwitcher {
         listTask = nil
         apps = []
         hud.hide()
-        DeskStatusCenter.shared.showSwitcher(nil)
     }
 }
 

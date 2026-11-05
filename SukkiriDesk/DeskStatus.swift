@@ -1,21 +1,30 @@
 import AppKit
+import IOKit
 
-/// O que os visores de dispositivos mostram: app da frente, lista do direcional, uso do sistema e estado do microfone. Não depende de nenhum modelo de dispositivo.
-struct DeskStatus: Equatable {
-    struct SwitcherItem: Equatable {
-        let title: String
-        let isSelected: Bool
+/// Conteúdo de uma célula do visor: texto (até 10 caracteres cabem na fonte do O3C++) sobre um fundo, com a cor do texto escolhida pelo contraste.
+struct DisplayCell: Equatable {
+    var text = ""
+    /// Cor de fundo, em escala de tela; nil é preto.
+    var background: LightColor?
+
+    /// Branco sempre que ele tiver contraste de pelo menos 3:1 com o fundo (o mínimo do WCAG para texto grande); senão, preto. Antes valia o de maior contraste, e o cinza do 1Password ficava com texto preto; o Bernardo pediu branco.
+    var foreground: LightColor {
+        guard let background else { return LightColor(red: 255, green: 255, blue: 255) }
+        func linear(_ component: UInt8) -> Double {
+            let value = Double(component) / 255
+            return value <= 0.03928 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+        }
+        let luminance = 0.2126 * linear(background.red) + 0.7152 * linear(background.green) + 0.0722 * linear(background.blue)
+        // Contraste com o branco: 1,05 / (L + 0,05).
+        return 1.05 / (luminance + 0.05) >= 3 ? LightColor(red: 255, green: 255, blue: 255) : LightColor(red: 0, green: 0, blue: 0)
     }
+}
 
-    var frontApp = ""
-    /// Lista do direcional, enquanto ela está na tela (a mesma do HUD).
-    var switcher: [SwitcherItem]?
-    /// Uso de CPU e de memória, em porcentagem.
-    var cpu: Int?
-    var memory: Int?
-    /// nil quando não há microfone.
-    var microphoneMuted: Bool?
-    /// Luz de cada botão (já com o brilho aplicado); botão fora da lista fica apagado.
+/// O que os dispositivos mostram: as células do visor (já com texto e cores) e as luzes dos botões. Não depende de nenhum modelo de dispositivo.
+struct DeskStatus: Equatable {
+    /// Célula do visor (`a1`...`b4`) e o que ela mostra.
+    var cells: [String: DisplayCell] = [:]
+    /// Luz de cada botão (já convertida para o LED, com o brilho); botão fora da lista fica apagado.
     var buttonLights: [DeskCommand: LightColor] = [:]
 }
 
@@ -28,7 +37,7 @@ protocol DeskDevice: AnyObject {
     func close()
 }
 
-/// Junta o estado do app e do sistema e o entrega aos visores sempre que muda.
+/// Junta o estado do app e do sistema, monta os widgets do visor e entrega tudo aos dispositivos sempre que muda.
 @MainActor
 final class DeskStatusCenter {
     static let shared = DeskStatusCenter()
@@ -38,40 +47,56 @@ final class DeskStatusCenter {
     }
     private var devices: [DeskDevice] = []
     private var controls = ControlsConfiguration()
-    private var activationObserver: NSObjectProtocol?
+    private var display = DeskConfiguration.defaultDisplay
     private var appObservers: [NSObjectProtocol] = []
     private var lightTimer: Timer?
     private var microphoneObserver: MicrophoneObserver?
     private var usageTimer: Timer?
     private var usage = SystemUsage()
 
-    /// Intervalo entre as leituras de uso de CPU e memória.
+    // Dados dos widgets.
+    private var frontApp: NSRunningApplication?
+    private var cpu: Int?
+    private var memory: Int?
+    private var gpu: Int?
+    private var microphoneMuted: Bool?
+    private var vpnRunning = false
+
+    /// Intervalo entre as leituras de uso de CPU, memória e GPU (e da hora).
     private static let usageInterval: TimeInterval = 2
 
     func start() {
-        status.frontApp = NSWorkspace.shared.frontmostApplication?.localizedName ?? ""
-        status.microphoneMuted = Microphone.isMuted()
-        activationObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { notification in
-            let name = (notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.localizedName ?? ""
-            MainActor.assumeIsolated { DeskStatusCenter.shared.status.frontApp = name }
-        }
-        // Luzes dos botões: acesas enquanto o app de `toggle-app` de cada um está na frente, com alguma janela na tela. Minimizar não gera aviso do NSWorkspace, então também há uma conferência a cada segundo.
+        frontApp = NSWorkspace.shared.frontmostApplication
+        microphoneMuted = Microphone.isMuted()
+        // App da frente e luzes dos botões. Minimizar não gera aviso do NSWorkspace, então as luzes também são conferidas a cada segundo.
         let center = NSWorkspace.shared.notificationCenter
         appObservers = [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification, NSWorkspace.didHideApplicationNotification, NSWorkspace.didUnhideApplicationNotification, NSWorkspace.didActivateApplicationNotification].map {
-            center.addObserver(forName: $0, object: nil, queue: .main) { _ in MainActor.assumeIsolated { DeskStatusCenter.shared.updateLights() } }
+            center.addObserver(forName: $0, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated {
+                    let desk = DeskStatusCenter.shared
+                    desk.frontApp = NSWorkspace.shared.frontmostApplication
+                    desk.updateLights()
+                    desk.updateCells()
+                }
+            }
         }
-        updateLights()
         lightTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in MainActor.assumeIsolated { DeskStatusCenter.shared.updateLights() } }
-        microphoneObserver = MicrophoneObserver { DeskStatusCenter.shared.status.microphoneMuted = Microphone.isMuted() }
+        microphoneObserver = MicrophoneObserver {
+            let desk = DeskStatusCenter.shared
+            desk.microphoneMuted = Microphone.isMuted()
+            desk.updateCells()
+        }
         _ = usage.sample()
         usageTimer = Timer.scheduledTimer(withTimeInterval: Self.usageInterval, repeats: true) { _ in
             MainActor.assumeIsolated {
-                let center = DeskStatusCenter.shared
-                let (cpu, memory) = center.usage.sample()
-                center.status.cpu = cpu
-                center.status.memory = memory
+                let desk = DeskStatusCenter.shared
+                (desk.cpu, desk.memory, desk.gpu) = desk.usage.sample()
+                desk.vpnRunning = Self.isProcessRunning("openvpn")
+                desk.updateCells()
             }
         }
+        updateLights()
+        updateCells()
         let sayo = SayoO3CDevice()
         devices = [sayo]
         sayo.show(status)
@@ -79,7 +104,6 @@ final class DeskStatusCenter {
     }
 
     func stop() {
-        if let activationObserver { NSWorkspace.shared.notificationCenter.removeObserver(activationObserver) }
         appObservers.forEach { NSWorkspace.shared.notificationCenter.removeObserver($0) }
         appObservers = []
         microphoneObserver?.close()
@@ -89,11 +113,13 @@ final class DeskStatusCenter {
         devices = []
     }
 
-    /// Atalhos da seção `controls`, que os dispositivos gravam nas próprias teclas (só na memória temporária deles).
-    func configure(_ controls: ControlsConfiguration) {
-        self.controls = controls
+    /// Configuração do YAML: atalhos de `controls`, que os dispositivos gravam nas próprias teclas (só na memória temporária deles), e widgets de `display`.
+    func configure(_ configuration: DeskConfiguration) {
+        controls = configuration.controls
+        display = configuration.display
         devices.forEach { $0.configure(controls) }
         updateLights()
+        updateCells()
     }
 
     private func updateLights() {
@@ -112,18 +138,92 @@ final class DeskStatusCenter {
         return windows.contains { ($0[kCGWindowOwnerPID as String] as? pid_t) == pid && ($0[kCGWindowLayer as String] as? Int) == 0 }
     }
 
-    /// Chamado pela lista do direcional: as linhas do HUD, ou nil quando ela some.
-    func showSwitcher(_ rows: [SwitcherRow]?) {
-        status.switcher = rows?.map { DeskStatus.SwitcherItem(title: $0.title, isSelected: $0.isSelected) }
+    // MARK: - Widgets
+
+    private func updateCells() {
+        status.cells = display.mapValues(cell)
+    }
+
+    private func cell(_ widget: DisplayWidget) -> DisplayCell {
+        switch widget {
+        case .app:
+            // Fundo na cor do app, se ele for o de algum botão (`toggle-app` e `light`).
+            let bundle = frontApp?.bundleIdentifier
+            let command = controls.toggleApps.first { $0.value == bundle }?.key
+            let name = bundle.flatMap { Self.appNames[$0] } ?? Self.shortName(frontApp?.localizedName ?? "")
+            return DisplayCell(text: name, background: command.flatMap { controls.lightColors[$0] })
+        case .cpu: return usageCell("Cpu", cpu)
+        case .mem: return usageCell("Mem", memory)
+        case .gpu: return usageCell("Gpu", gpu)
+        case .mic:
+            switch microphoneMuted {
+            case true?: return DisplayCell(text: "Mic Mudo", background: Self.red)
+            case false?: return DisplayCell(text: "Mic On", background: Self.green)
+            case nil: return DisplayCell(text: "Sem Mic", background: LightColor(red: 0x55, green: 0x55, blue: 0x55))
+            }
+        case .vpn: return vpnRunning ? DisplayCell(text: "Vpn On", background: Self.mint) : DisplayCell(text: "Vpn Off", background: LightColor(red: 0x55, green: 0x55, blue: 0x55))
+        case .time: return DisplayCell(text: Self.format("HH:mm"))
+        case .weekday: return DisplayCell(text: Self.format("EEEE").replacingOccurrences(of: "-feira", with: "").capitalized, background: Self.teal)
+        case .date: return DisplayCell(text: Self.format("dd MMM").replacingOccurrences(of: ".", with: "").capitalized, background: Self.pink)
+        }
+    }
+
+    /// Uso em porcentagem, com o fundo azul (até 25%), verde (até 50%), amarelo (até 75%) ou vermelho.
+    private func usageCell(_ label: String, _ value: Int?) -> DisplayCell {
+        guard let value else { return DisplayCell(text: "\(label) --") }
+        let color = value < 25 ? Self.blue : value < 50 ? Self.green : value < 75 ? Self.yellow : Self.red
+        return DisplayCell(text: "\(label) \(value)%", background: color)
+    }
+
+    private static let blue = LightColor(red: 0x2F, green: 0x6F, blue: 0xDF)
+    private static let green = LightColor(red: 0x2E, green: 0xA0, blue: 0x43)
+    private static let yellow = LightColor(red: 0xF2, green: 0xC7, blue: 0x44)
+    private static let red = LightColor(red: 0xE5, green: 0x48, blue: 0x4D)
+    /// Cores só do dia da semana e da data, diferentes das de uso, microfone, VPN e apps.
+    private static let teal = LightColor(red: 0x1A, green: 0x9E, blue: 0x9E)
+    private static let pink = LightColor(red: 0xC2, green: 0x41, blue: 0x8B)
+    /// VPN ativa: entre ciano e verde-limão (pedido do Bernardo).
+    private static let mint = LightColor(red: 0x3B, green: 0xE8, blue: 0xB0)
+
+    // Textos em title case (pedido do Bernardo); nomes de apps ficam como o app os escreve.
+
+    /// Nomes escolhidos pelo Bernardo para apps cujo nome no sistema não serve (o VS Code se chama só "Code").
+    private static let appNames = ["com.microsoft.VSCode": "VSCode"]
+
+    /// Nome curto para caber na célula: sem o nome da empresa na frente ("Google Chrome" vira "Chrome", pedido do Bernardo).
+    private static func shortName(_ name: String) -> String {
+        for prefix in ["Google ", "Microsoft ", "Apple "] where name.hasPrefix(prefix) { return String(name.dropFirst(prefix.count)) }
+        return name
+    }
+
+    /// Algum processo com esse nome, de qualquer usuário (o OpenVPN costuma rodar como root), pela lista de processos do `sysctl` (API pública, sem permissão).
+    private static func isProcessRunning(_ name: String) -> Bool {
+        var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_ALL, 0]
+        var size = 0
+        guard sysctl(&mib, 4, nil, &size, nil, 0) == 0 else { return false }
+        var processes = [kinfo_proc](repeating: kinfo_proc(), count: size / MemoryLayout<kinfo_proc>.stride + 16)
+        size = processes.count * MemoryLayout<kinfo_proc>.stride
+        guard sysctl(&mib, 4, &processes, &size, nil, 0) == 0 else { return false }
+        return processes.prefix(size / MemoryLayout<kinfo_proc>.stride).contains { process in
+            var command = process.kp_proc.p_comm
+            return withUnsafeBytes(of: &command) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) } == name
+        }
+    }
+
+    private static func format(_ pattern: String) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "pt_BR")
+        formatter.dateFormat = pattern
+        return formatter.string(from: Date())
     }
 }
 
-/// Uso de CPU (desde a leitura anterior) e de memória (como o "Memória usada" do Monitor de Atividade: memória de apps, fixa e comprimida), pelas estatísticas do Mach.
+/// Uso de CPU (desde a leitura anterior), de memória (como o "Memória usada" do Monitor de Atividade: memória de apps, fixa e comprimida), pelas estatísticas do Mach, e de GPU, pelo IORegistry.
 struct SystemUsage {
     private var lastTicks: [UInt32]?
 
-    mutating func sample() -> (cpu: Int?, memory: Int?) {
-        (cpu(), memory())
+    mutating func sample() -> (cpu: Int?, memory: Int?, gpu: Int?) {
+        (cpu(), memory(), gpu())
     }
 
     private mutating func cpu() -> Int? {
@@ -152,5 +252,19 @@ struct SystemUsage {
         let pages = Double(info.internal_page_count) - Double(info.purgeable_count) + Double(info.wire_count) + Double(info.compressor_page_count)
         let used = pages * Double(getpagesize())
         return Int((used / Double(ProcessInfo.processInfo.physicalMemory) * 100).rounded())
+    }
+
+    /// Uso da GPU pela chave "Device Utilization %" das estatísticas do acelerador no IORegistry (API pública do IOKit; a chave não é documentada pela Apple).
+    private func gpu() -> Int? {
+        var iterator: io_iterator_t = 0
+        guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IOAccelerator"), &iterator) == KERN_SUCCESS else { return nil }
+        defer { IOObjectRelease(iterator) }
+        var service = IOIteratorNext(iterator)
+        while service != 0 {
+            defer { IOObjectRelease(service); service = IOIteratorNext(iterator) }
+            let statistics = IORegistryEntryCreateCFProperty(service, "PerformanceStatistics" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? [String: Any]
+            if let value = statistics?["Device Utilization %"] as? Int { return value }
+        }
+        return nil
     }
 }

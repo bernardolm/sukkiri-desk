@@ -54,6 +54,8 @@ enum ConfigurationLoader {
         var appBundle: String?
         var controls = ControlsConfiguration()
         var isInControls = false
+        var display: [String: DisplayWidget]?
+        var isInDisplay = false
         /// Bloco dentro de `controls` (`toggle-app` ou `apps`), com o recuo da linha que o abriu.
         var controlBlock: (name: String, indent: Int)?
         var controlApp: String?
@@ -83,9 +85,19 @@ enum ConfigurationLoader {
             // A seção `controls` vai até a próxima chave de topo (sem recuo).
             if !raw.hasPrefix(" ") && !raw.hasPrefix("\t") {
                 isInControls = line == "controls:"
+                isInDisplay = line == "display:"
                 controlBlock = nil
                 controlApp = nil
                 if isInControls { continue }
+                if isInDisplay { display = [:]; continue }
+            }
+            // Seção `display`: cada linha é uma célula do visor e o widget dela (ex.: `a1: app`).
+            if isInDisplay {
+                guard let colon = line.firstIndex(of: ":") else { throw ConfigurationError.invalidLine(line) }
+                let cell = String(line[..<colon]).trimmingCharacters(in: .whitespaces)
+                guard DeskConfiguration.displayCells.contains(cell), let widget = DisplayWidget(rawValue: value(after: String(line[...colon]), in: line)) else { throw ConfigurationError.invalidLine(line) }
+                display?[cell] = widget
+                continue
             }
             if isInControls {
                 let indent = raw.prefix { $0 == " " }.count
@@ -158,7 +170,7 @@ enum ConfigurationLoader {
         }
         finishGroup()
         guard !groups.isEmpty else { throw ConfigurationError.noGroups }
-        return DeskConfiguration(placement: placement, behavior: behavior, width: width, gap: gap, groups: groups, controls: controls)
+        return DeskConfiguration(placement: placement, behavior: behavior, width: width, gap: gap, groups: groups, controls: controls, display: display ?? DeskConfiguration.defaultDisplay)
     }
 
     /// Grava a posição da barra no YAML, trocando só as chaves de topo e preservando o resto do arquivo.

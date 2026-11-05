@@ -55,6 +55,18 @@ controls:
     com.microsoft.VSCode:
       previous-tab: cmd+opt+left
       next-tab: cmd+opt+right
+# Visor do dispositivo: 2 colunas (a à esquerda, b à direita) por 4 linhas (1 no topo); cada célula mostra um widget: app, cpu, mem, gpu, mic, vpn, time, weekday ou date.
+display:
+  a1: app
+  b1: vpn
+  a2: cpu
+  b2: weekday
+  a3: mem
+  b3: date
+  a4: gpu
+  b4: mic
+  # Desativado (para usar, ponha numa célula no lugar de outro):
+  # b1: time
 groups:
   - id: dev
     name: Dev

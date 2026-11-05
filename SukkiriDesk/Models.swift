@@ -25,6 +25,32 @@ struct DeskConfiguration: Sendable {
     var groups: [AppGroup]
     /// Seção `controls` do YAML.
     var controls = ControlsConfiguration()
+    /// Seção `display` do YAML: o widget de cada célula do visor.
+    var display = DeskConfiguration.defaultDisplay
+
+    /// Células do visor do O3C++: duas colunas (`a` à esquerda, `b` à direita) e quatro linhas (1 no topo), de 80 x 20 pixels.
+    static let displayCells = ["a1", "a2", "a3", "a4", "b1", "b2", "b3", "b4"]
+    /// Disposição sugerida, usada quando o YAML não tem a seção `display`.
+    static let defaultDisplay: [String: DisplayWidget] = [
+        "a1": .app, "b1": .vpn,
+        "a2": .cpu, "b2": .weekday,
+        "a3": .mem, "b3": .date,
+        "a4": .gpu, "b4": .mic,
+    ]
+}
+
+/// Widget de uma célula do visor. O valor bruto é o nome no YAML.
+enum DisplayWidget: String, CaseIterable, Sendable {
+    /// Nome do app da frente, com o fundo na cor dele se ele for o app de algum botão.
+    case app
+    /// Uso de CPU, memória e GPU, com o fundo azul, verde, amarelo ou vermelho conforme o uso.
+    case cpu, mem, gpu
+    /// Microfone ligado (verde), mudo (vermelho) ou ausente.
+    case mic
+    /// Algum processo do OpenVPN rodando ("Vpn On", verde) ou não ("Vpn Off", cinza).
+    case vpn
+    /// Hora (24 h), dia da semana e data (dia e mês com 3 letras, sem o ano: "05 Nov").
+    case time, weekday, date
 }
 
 /// Comando do app acionado por um atalho global (enviado, por exemplo, por um controle do SayoDevice). O valor bruto é a chave do YAML.

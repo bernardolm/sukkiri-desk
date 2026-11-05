@@ -191,62 +191,44 @@ final class SayoO3CDevice: DeskDevice {
 
     // MARK: - Desenho
 
-    /// Fonte do firmware: 8 x 16 pixels, só ASCII; cabem 20 caracteres por linha.
+    /// Fonte do firmware: 8 x 16 pixels, só ASCII; cabem 20 caracteres por linha, 10 por célula.
     private static let lineLength = 20
-    private static let white: UInt16 = 0xFFFF
-    private static let gray: UInt16 = 0xC618
-    private static let yellow: UInt16 = 0xFFE0
-    private static let green: UInt16 = 0x07E0
-    private static let red: UInt16 = 0xF800
+    private static let cellLength = 10
 
-    /// As 16 camadas da tela principal: fundo preto; três linhas com o app da frente e o uso do sistema (ou, com a lista do direcional na tela, o app anterior, o escolhido e o próximo); e, embaixo, o microfone, numa faixa vermelha quando está no mudo.
+    /// As 16 camadas da tela principal para a grade de 8 células (2 colunas de 80 pixels por 4 linhas de 20): as camadas 0 a 7 são os fundos das células (que juntas cobrem a tela inteira, então não é preciso limpar), e as 8 a 15 os textos, centralizados.
     static func layers(for status: DeskStatus) -> [[UInt8]] {
-        var layers = [clear(0)]
-        var lines: [(String, UInt16)]
-        if let switcher = status.switcher {
-            // O HUD mostra até 4 apps com o escolhido na segunda linha; o visor mostra os 3 primeiros (anterior, escolhido e próximo).
-            lines = switcher.prefix(3).map { ($0.isSelected ? "> " + $0.title : "  " + $0.title, $0.isSelected ? yellow : white) }
-        } else {
-            let usage = [status.cpu.map { "CPU \($0)%" }, status.memory.map { "MEM \($0)%" }].compactMap { $0 }.joined(separator: "  ")
-            lines = [(status.frontApp, white), (usage, gray)]
+        var backgrounds: [[UInt8]] = []
+        var texts: [[UInt8]] = []
+        for (offset, name) in DeskConfiguration.displayCells.enumerated() {
+            let cell = status.cells[name] ?? DisplayCell()
+            let x = UInt16(name.hasPrefix("a") ? 0 : 80)
+            let y = UInt16((Int(name.dropFirst()) ?? 1) - 1) * 20
+            backgrounds.append(rectangle(UInt8(offset), x: x, y: y, width: 80, height: 20, color: rgb565(cell.background ?? .off)))
+            let text = ascii(cell.text).prefix(cellLength)
+            let textX = x + UInt16((cellLength - text.count) * 4)
+            texts.append(self.text(UInt8(8 + offset), x: textX, y: y + 2, color: rgb565(cell.foreground), String(decoding: text, as: UTF8.self)))
         }
-        lines += Array(repeating: ("", white), count: max(0, 3 - lines.count))
-        for (offset, line) in lines.enumerated() {
-            layers.append(text(UInt8(1 + offset), x: 2, y: UInt16(2 + offset * 19), color: line.1, line.0))
-        }
-        switch status.microphoneMuted {
-        case true?:
-            layers.append(rectangle(4, x: 0, y: 58, width: 160, height: 22, color: red))
-            layers.append(text(5, x: 2, y: 62, color: white, "MIC MUDO"))
-        case false?:
-            layers.append(empty(4))
-            layers.append(text(5, x: 2, y: 62, color: green, "MIC ON"))
-        case nil:
-            layers.append(empty(4))
-            layers.append(text(5, x: 2, y: 62, color: gray, "SEM MIC"))
-        }
-        while layers.count < layerCount { layers.append(empty(UInt8(layers.count))) }
-        return layers
+        return backgrounds + texts
+    }
+
+    private static func rgb565(_ color: LightColor) -> UInt16 {
+        UInt16(color.red >> 3) << 11 | UInt16(color.green >> 2) << 5 | UInt16(color.blue >> 3)
+    }
+
+    /// Só ASCII imprimível, sem acentos.
+    private static func ascii(_ string: String) -> [UInt8] {
+        string.applyingTransform(.stripDiacritics, reverse: false)?.unicodeScalars.filter { (0x20...0x7E).contains($0.value) }.map { UInt8($0.value) } ?? []
     }
 
     /// Camada de texto ASCII (tipo 4): X e Y nos bytes 8 a 11, cor RGB565 nos bytes 12 e 13, texto terminado em zero a partir do byte 20. Os bytes 1 a 7 copiam os do driver da Sayo.
     private static func text(_ index: UInt8, x: UInt16, y: UInt16, color: UInt16, _ string: String) -> [UInt8] {
-        let ascii = string.applyingTransform(.stripDiacritics, reverse: false)?.unicodeScalars.filter { (0x20...0x7E).contains($0.value) }.map { UInt8($0.value) } ?? []
-        return layer(index, [4, 0, 0, 0, 0, 1, 7, 0] + le(x) + le(y) + le(color) + [UInt8](repeating: 0, count: 6) + ascii.prefix(lineLength))
+        layer(index, [4, 0, 0, 0, 0, 1, 7, 0] + le(x) + le(y) + le(color) + [UInt8](repeating: 0, count: 6) + ascii(string).prefix(lineLength))
     }
 
     /// Retângulo de cor sólida (tipo 1): largura e altura nos bytes 4 a 7, X e Y nos bytes 8 a 11, cor nos bytes 12 e 13.
     private static func rectangle(_ index: UInt8, x: UInt16, y: UInt16, width: UInt16, height: UInt16, color: UInt16) -> [UInt8] {
         layer(index, [1, 0, 0, 0] + le(width) + le(height) + le(x) + le(y) + le(color))
     }
-
-    /// Limpa a tela inteira com preto (tipo 0xFF).
-    private static func clear(_ index: UInt8) -> [UInt8] {
-        layer(index, [0xFF, 0, 0, 0] + le(160) + le(80) + le(0) + le(0) + le(0))
-    }
-
-    /// Camada sem nada (tipo 0).
-    private static func empty(_ index: UInt8) -> [UInt8] { layer(index, []) }
 
     /// Comando de escrita de camada: tamanho 60, tela principal, índice e 56 bytes de dados.
     private static func layer(_ index: UInt8, _ data: [UInt8]) -> [UInt8] {
