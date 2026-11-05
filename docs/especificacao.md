@@ -80,9 +80,9 @@ Sempre que encontra o O3C++, o Sukkiri configura as 11 teclas dele com os atalho
 | Direcional para a direita | `next-window` | Shift+F19 |
 | Potenciômetro para a esquerda | `previous-tab` | F16 |
 | Potenciômetro para a direita | `next-tab` | F17 |
+| Apertar o potenciômetro | `mute-microphone` | F20 |
 
 Na primeira versão, o giro do potenciômetro saiu invertido (a posição física veio da configuração de fábrica, que o deixava com o volume); o Bernardo notou no WezTerm e no Chrome, e os dois lados foram trocados.
-| Apertar o potenciômetro | `mute-microphone` | F20 |
 
 Um comando sem tecla no YAML deixa o controle sem função. A posição física de cada controle foi deduzida da configuração de fábrica (teclas Z, X, C e V; direcional pelas setas; potenciômetro pelo volume). Conferido pelo Bernardo: a tecla 1 alterna o WezTerm.
 
