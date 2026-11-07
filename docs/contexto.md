@@ -202,3 +202,7 @@ Nota: evitar "Kondo", "KonMari" e "Danshari" por extenso no nome, porque são ma
 ### Próximos passos sugeridos
 - [x] Atualizar o `CLAUDE.md`, o `docs/visao.md` e o `docs/inspiracao.md` (hoje `docs/contexto.md`) com o nome.
 - [x] Registrar a sugestão de bundle identifier (`pro.loureiro.sukkiri-desk`), pois ela poderá afetar as permissões de Acessibilidade e Gravação de Tela se vier a ser adotada.
+
+## Histórico da documentação
+
+- O `plans/PLAN-001.md` planejou a v0.0.1 (pré-requisitos, ambiente, base técnica, módulos, build e testes). Depois da implementação, ele continuou sendo atualizado a cada mudança, como registro de engenharia. Em 07/11/2026 o Bernardo apontou que isso não fazia sentido: um plano vale para o momento em que foi feito. O conteúdo que ainda servia de documentação foi para o [`engenharia.md`](engenharia.md) (base técnica, código, decisões, build, assinatura e pendências), e o plano foi apagado. Os pré-requisitos, já cumpridos, e as caixas de seleção não foram levados; o plano original continua no histórico do git.
