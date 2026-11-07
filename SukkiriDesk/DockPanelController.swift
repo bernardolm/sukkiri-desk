@@ -46,12 +46,15 @@ final class DockPanelController {
             backing: .buffered,
             defer: false
         )
-        panel.contentView = NSHostingView(rootView: BarView(
+        let host = NSHostingView(rootView: BarView(
             runningApplications: runningApplications,
             state: state,
             onMoveApp: { [weak self] in self?.moveApp($0, to: $1) },
             onRemoveApp: { [weak self] in self?.removeApp($0) }
         ) { [weak self] in self?.updateFrame() })
+        // Só o tamanho ideal, sem os limites mínimo e máximo: com eles, o próprio AppKit redimensionava a janela a cada mudança do conteúdo, mantendo o canto inferior esquerdo, e a barra colada à direita era empurrada para fora da tela até `updateFrame` corrigir, sacudindo. Agora só `updateFrame` mexe na janela.
+        host.sizingOptions = [.intrinsicContentSize]
+        panel.contentView = host
         panel.isFloatingPanel = behavior != .normal
         panel.level = behavior == .normal ? .normal : .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]

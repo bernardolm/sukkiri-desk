@@ -93,6 +93,11 @@ struct BarView: View {
         switch state.position { case .left: .leading; case .right: .trailing; case .top: .top; case .bottom: .bottom }
     }
 
+    /// Canto da janela que fica parado quando o tamanho muda: o da borda da tela e o do início da barra (o topo, numa barra vertical; a esquerda, numa horizontal), de onde se mede `offset`.
+    private var screenAnchor: Alignment {
+        switch state.position { case .left: .topLeading; case .right: .topTrailing; case .top: .topLeading; case .bottom: .bottomLeading }
+    }
+
     /// Só os apps do YAML aparecem; grupos sem apps ficam fora do trilho. Ordem: primeiro os grupos com algum app aberto, depois os outros; em cada parte, pelo nome em ordem alfabética.
     private var groups: [AppGroup] {
         state.groups.filter { !$0.apps.isEmpty }.sorted { a, b in
@@ -112,6 +117,8 @@ struct BarView: View {
             }
         }
         .fixedSize()
+        // Presa ao canto da borda da tela: entre a mudança do conteúdo (faixa abrindo ou fechando) e o ajuste da janela, que vem logo depois, o trilho não sai do lugar.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: screenAnchor)
         .environmentObject(state)
         .environment(\.moveApp, MoveAppAction(perform: onMoveApp, remove: onRemoveApp))
         .environment(\.barMetrics, metrics)
