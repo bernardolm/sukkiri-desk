@@ -26,6 +26,8 @@ final class SayoO3CDevice: DeskDevice {
     private static let layerCount = 16
     /// Tela principal (as outras são `0x21`, inicial, e `0x23`, repouso).
     private static let mainScreen: UInt8 = 0x22
+    /// Tela de repouso, que o dispositivo mostra depois de um tempo sem uso (a de fábrica é uma animação do Nyan Cat). Recebe o mesmo desenho da principal, para o repouso não esconder os widgets.
+    private static let sleepScreen: UInt8 = 0x23
     /// Comando das teclas.
     private static let keyCommand: UInt8 = 0x10
     /// Comando das luzes das 4 teclas.
@@ -66,6 +68,9 @@ final class SayoO3CDevice: DeskDevice {
         guard device != nil, readingKey == nil else { return }
         for (index, layer) in Self.layers(for: status).enumerated() where sent[index] != layer {
             send(layer)
+            var sleepLayer = layer
+            sleepLayer[2] = Self.sleepScreen
+            send(sleepLayer)
             sent[index] = layer
         }
         updateLights()
