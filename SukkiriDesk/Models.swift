@@ -76,14 +76,14 @@ enum DeskCommand: String, CaseIterable, Sendable {
     case muteMicrophone = "mute-microphone"
 
     var isButton: Bool { [.button1, .button2, .button3, .button4].contains(self) }
-    /// Comandos que enviam um atalho de teclado ao app escolhido, definível por app.
-    var sendsShortcut: Bool { isButton || self == .previousTab || self == .nextTab }
+    /// Comandos que podem enviar um atalho de teclado ao app escolhido, definível por app. Nas janelas, o atalho só existe quando o app o define em `apps` (ex.: abas de janela nativas do VS Code); sem ele, as janelas são trocadas pela Acessibilidade.
+    var sendsShortcut: Bool { isButton || [.previousTab, .nextTab, .previousWindow, .nextWindow].contains(self) }
 }
 
 struct ControlsConfiguration: Sendable {
     /// Tecla global que aciona cada comando.
     var shortcuts: [DeskCommand: KeyShortcut] = [:]
-    /// Por bundle identifier: o atalho que cada botão (e, se o app não usar o padrão, cada troca de aba) envia ao app.
+    /// Por bundle identifier: o atalho que cada botão (e, se o app não usar o padrão, cada troca de aba ou de janela) envia ao app.
     var apps: [String: [DeskCommand: KeyShortcut]] = [:]
     /// App que cada botão traz para a frente quando o app escolhido não tem atalho para ele.
     var toggleApps: [DeskCommand: String] = [:]

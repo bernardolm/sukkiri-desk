@@ -52,7 +52,12 @@ final class CommandController {
         case .nextApp: switcher.moveSelection(1)
         case .previousWindow, .nextWindow:
             guard let app = switcher.takeTarget() else { return }
-            switcher.stepWindow(command == .nextWindow ? 1 : -1, of: app)
+            // Um app pode trocar as janelas por atalho próprio, como o VS Code com abas de janela nativas, que a Acessibilidade não lista.
+            if let shortcut = app.bundleIdentifier.flatMap({ controls.apps[$0]?[command] }) {
+                send(shortcut, to: app)
+            } else {
+                switcher.stepWindow(command == .nextWindow ? 1 : -1, of: app)
+            }
         case .previousTab, .nextTab, .button1, .button2, .button3, .button4:
             let app = switcher.takeTarget()
             if let app, let shortcut = app.bundleIdentifier.flatMap({ controls.apps[$0]?[command] }) ?? Self.defaultShortcuts[command] {
