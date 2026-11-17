@@ -1,3 +1,4 @@
 .build
 .remember
 DerivedData
+.DS_Store
