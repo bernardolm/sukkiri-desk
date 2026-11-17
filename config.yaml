@@ -6,9 +6,9 @@
 position: right
 margin: 0
 # width: largura do trilho, em pontos (de 24 a 120); os ícones se ajustam a ela.
-width: 40
+width: 60
 # gap: distância, em pontos, entre o trilho e a faixa do grupo aberto (de 0 a 40). O vão segura o mouse, então atravessá-lo não fecha a faixa.
-gap: 1
+gap: 2
 # behavior: autohide (aparece ao encostar o mouse na borda), floating (sempre por cima) ou normal (atrás das janelas). Sem esta chave, vale floating.
 # behavior: autohide
 # Em cada grupo, icon é o nome de um SF Symbol; o nome do grupo e dos apps aparece ao passar o mouse.
@@ -46,7 +46,7 @@ controls:
     button-3: "#fbbc04"
     button-4: "#808080"
   # Brilho das luzes, de 1 a 100 (% do máximo do LED, mantendo o tom, como o V do HSV). A cor é convertida para o LED, que mostraria o hex de tela bem diferente.
-  light-brightness: 10
+  light-brightness: 50
   # Por app: o atalho que cada botão envia, as teclas de troca de aba, se o app não usar ctrl+tab e ctrl+shift+tab, e, se definidas, as de troca de janela (previous-window e next-window), no lugar da troca pela Acessibilidade. Exemplo (descomente para usar):
   apps:
     # com.google.Chrome:
@@ -109,6 +109,7 @@ groups:
       - com.googlecode.iterm2
       - com.mitchellh.ghostty
       - net.kovidgoyal.kitty
+      - com.steventsvik.ghostty-extreme
   - id: internet
     name: Internet
     icon: globe
