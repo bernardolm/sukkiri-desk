@@ -109,6 +109,7 @@ groups:
       - com.mitchellh.ghostty
       - net.kovidgoyal.kitty
       - com.electron.yaw
+      - com.steventsvik.ghostty-extreme
   - id: internet
     name: Internet
     icon: globe
