@@ -128,7 +128,7 @@ O arquivo `config.yaml` é distribuído com estes grupos. O usuário pode alter�
 | `dev` | Visual Studio Code, GitHub Desktop |
 | `work` | Linear, WorkAdventure |
 | `db` | DBeaver, Redis Insight, DataGrip, DbGate Premium, tabularis, TablePlus, heidisql, Beekeeper Studio, SaturnSQL, pgAdmin 4, TablePro |
-| `cli` | WezTerm, Terminal, iTerm2, cmux, Ghostty, kitty, yaw |
+| `cli` | WezTerm, Terminal, iTerm2, cmux, Ghostty, kitty, yaw, Tellurion |
 | `internet` | Google Chrome, Google Chat, WhatsApp, Cloudflare WARP |
 | `agent` | Claude, ChatGPT, OpenCode, Qwen, Perplexity, Zed, Agent Orchestrator, Gemini |
 | `llm` | Ollama, Chatbox, Jan |
