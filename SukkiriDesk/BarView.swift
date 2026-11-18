@@ -53,7 +53,10 @@ extension EnvironmentValues {
 /// Medidas da barra derivadas da largura do trilho (`width` no YAML): o ícone do app ocupa o espaço que sobra dentro do trilho e do contorno do grupo, e o ícone do grupo tem cerca de metade do tamanho dele.
 struct BarMetrics: Equatable {
     let railPadding: CGFloat = 4
+    /// Folga do contorno do grupo na largura do trilho, que entra na conta do tamanho do ícone.
     let contourPadding: CGFloat = 2
+    /// Folga do contorno do grupo nas pontas (antes do ícone do grupo e depois do último app), ao longo do trilho; não muda o tamanho dos ícones.
+    let contourEndPadding: CGFloat = 6
     let appFrame: CGFloat
     /// Ícones da faixa do grupo aberto: 4 vezes o ícone do trilho.
     let stripAppFrame: CGFloat
@@ -232,7 +235,8 @@ private struct GroupRailView: View {
             }
         }
         // Fundo comum ao ícone do grupo e aos seus apps abertos, para deixar claro a qual grupo cada app pertence.
-        .padding(hasContour ? metrics.contourPadding : 0)
+        .padding(isVertical ? .horizontal : .vertical, hasContour ? metrics.contourPadding : 0)
+        .padding(isVertical ? .vertical : .horizontal, hasContour ? metrics.contourEndPadding : 0)
         .background {
             if isDropTarget {
                 RoundedRectangle(cornerRadius: 10).fill(Color.accentColor.opacity(0.25)).allowsHitTesting(false)
@@ -369,6 +373,11 @@ private struct AppIconButton: View {
                         }
                     }
                     .background(HoverTracker(text: "", inStrip: true) { isHovered = $0 })
+                // Ponto de app aberto, como no Dock; nos fechados o espaço fica reservado, para os nomes ficarem alinhados.
+                Circle()
+                    .fill(.primary)
+                    .frame(width: 5, height: 5)
+                    .opacity(runningApplications.isRunning(app) ? 0.8 : 0)
                 Text(app.name)
                     .font(.system(size: 12))
                     .lineLimit(2)
