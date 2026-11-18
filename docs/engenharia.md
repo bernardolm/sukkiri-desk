@@ -40,7 +40,7 @@ Um único projeto Xcode (`SukkiriDesk.xcodeproj`), com um alvo `SukkiriDesk` e o
 
 ### Configuração
 
-- Lê e grava `~/.sukkiri/config.yaml`. Se o arquivo não existir, copia o `config.yaml` incluído no app. O `config.yaml` da raiz do repositório é um link simbólico para o `~/.sukkiri/config.yaml` do Bernardo, mantido como referência.
+- Lê e grava `~/.sukkiri/config.yaml`. Se o arquivo não existir, copia o `config.yaml` incluído no app. O `config.yaml` da raiz do repositório é só uma cópia de referência: o app não o lê. Ele foi um link simbólico para o `~/.sukkiri/config.yaml` do Bernardo até 09/11/2026, quando virou arquivo comum; desde então, editar o da raiz não muda nada na barra (em 18/11/2026 isso fez parecer que `width` não era obedecido).
 - Recarregamento automático: `ConfigurationWatcher` observa o arquivo com `DispatchSource.makeFileSystemObjectSource` (eventos de escrita, extensão, remoção e renomeação) e reabre o arquivo quando o editor salva trocando-o (gravação atômica). As notificações são agrupadas por 0,15 s. O `AppDelegate` compara o texto com `ConfigurationLoader.lastKnownText` (o último texto lido ou gravado pelo app), para ignorar as gravações do próprio app, e, se mudou, desmonta a barra (`DockPanelController.close()`, que remove monitores e observadores) e cria outra com a configuração nova. Testado com troca do arquivo (`sed -i`) e com escrita no mesmo arquivo (`cp`).
 
 ### Painel da barra
