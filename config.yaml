@@ -43,7 +43,7 @@ controls:
     button-3: "#fbbc04"
     button-4: "#808080"
   # Brilho das luzes, de 0 a 100 (% do máximo).
-  light-brightness: 50
+  light-brightness: 20
   # Atalhos por app (bundle identifier): o que cada botão envia e, se definidas, as teclas de troca de aba (padrão: ctrl+tab e ctrl+shift+tab) e de janela (padrão: pela Acessibilidade).
   apps:
     com.microsoft.VSCode:
