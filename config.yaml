@@ -1,65 +1,58 @@
-# Configuração do SukkiriDesk, lida de ~/.sukkiri/config.yaml ao abrir o app.
-# position: borda em que a barra fica (left, right, top ou bottom).
-# margin: distância, em pontos, entre a barra e a borda.
-# offset (opcional): distância, em pontos, do topo (left/right) ou da esquerda (top/bottom); sem ele, a barra fica centralizada.
-# Arrastar a barra com o mouse grava position, margin e offset automaticamente.
-position: right
+# Configuração do SukkiriDesk. O app lê ~/.sukkiri/config.yaml e recarrega ao salvar.
+
+# Borda da tela em que a barra fica: left, right, top ou bottom. position, margin e offset são gravados ao arrastar a barra.
+position: left
+# Distância, em pontos, entre a barra e a borda da tela. Com 0 na borda do Dock, a barra fica ao lado dele.
 margin: 0
-# width: largura do trilho, em pontos (de 24 a 120); os ícones se ajustam a ela.
-width: 60
-# gap: distância, em pontos, entre o trilho e a faixa do grupo aberto (de 0 a 40). O vão segura o mouse, então atravessá-lo não fecha a faixa.
+# Opcional. Distância, em pontos, do topo (left/right) ou da esquerda (top/bottom). Sem ela, a barra fica centralizada.
+offset: 0
+# Largura do trilho, em pontos (24 a 120); define o tamanho dos ícones. Ao lado do Dock, vale a espessura dele.
+width: 45
+# Vão, em pontos, entre o trilho e a faixa do grupo aberto (0 a 40).
 gap: 2
-# behavior: autohide (aparece ao encostar o mouse na borda), floating (sempre por cima) ou normal (atrás das janelas). Sem esta chave, vale floating.
-# behavior: autohide
-# Em cada grupo, icon é o nome de um SF Symbol; o nome do grupo e dos apps aparece ao passar o mouse.
-# color (opcional) tinge levemente o contorno do grupo quando ele tem apps abertos: blue, orange, green, purple, pink, teal, yellow, indigo, mint, brown, red ou cyan. Sem ela, cada grupo pega a próxima cor dessa lista.
-# Em apps, cada item é o bundle identifier do app; o nome vem do próprio app instalado (o mesmo do Finder).
-offset: 622
-# controls: teclas globais que acionam comandos. O SayoDevice O3C++ envia essas teclas, configuradas no driver dele (sayodevice.com).
-# previous-app e next-app (direcional para cima e para baixo) andam na lista de apps abertos, do usado mais recentemente para o mais antigo, sem trazer o app para a frente.
-# Os outros comandos agem no app escolhido na lista (ou, sem a lista na tela, no app da frente) e o trazem para a frente:
-# previous-window e next-window (direcional para a esquerda e para a direita) trocam a janela do app; previous-tab e next-tab (potenciômetro) trocam a aba; button-1 a button-4 (as 4 teclas) enviam o atalho definido para o app em apps.
-# Teclas aceitas: f1 a f20, letras, números, tab, space, return, esc, delete, setas (left, right, up, down), pageup, pagedown, home, end e [ ] - = , . / ; ' ` \, com modificadores opcionais (cmd, ctrl, opt, shift), ex.: ctrl+opt+k.
+# Opcional. behavior: autohide (aparece ao encostar o mouse na borda), floating (sempre por cima) ou normal (atrás das janelas). Padrão: floating.
+
+# Atalhos globais (enviados pelo SayoDevice O3C++). Teclas: f1 a f20, letras, números, tab, space, return, esc, delete, left, right, up, down, pageup, pagedown, home, end e [ ] - = , . / ; ' ` \, com cmd, ctrl, opt ou shift opcionais (ex.: ctrl+opt+k).
 controls:
+  # Anda na lista de apps abertos, do mais recente ao mais antigo, sem trazer o app para a frente.
   previous-app: shift+f16
   next-app: shift+f17
+  # Troca a janela do app escolhido na lista (ou do app da frente).
   previous-window: shift+f18
   next-window: shift+f19
+  # Troca a aba do app escolhido.
   previous-tab: f16
   next-tab: f17
+  # Envia ao app escolhido o atalho definido em apps; sem atalho, traz para a frente o app de toggle-app.
   button-1: f18
   button-2: f19
   button-3: shift+f20
   button-4: ctrl+f20
-  # Apertar o potenciômetro: liga e desliga o mudo do microfone padrão (configurar o clique no driver da Sayo para enviar F20).
+  # Liga e desliga o mudo do microfone padrão.
   mute-microphone: f20
-  # Sem atalho definido para o app escolhido, cada botão traz este app para a frente, como o Cmd+Tab.
+  # App que cada botão traz para a frente quando não há atalho para o app escolhido.
   toggle-app:
     button-1: com.github.wez.wezterm
     button-2: com.microsoft.VSCode
     button-3: com.google.Chrome
     button-4: com.1password.1password
-  # Luz de cada tecla do dispositivo: acesa nesta cor enquanto o app de toggle-app dela está na frente; apagada quando ele está atrás de outro, oculto ou minimizado.
+  # Cor da luz de cada botão, acesa enquanto o app de toggle-app dele está na frente.
   light:
     button-1: "#7e56c2"
     button-2: "#007acc"
     button-3: "#fbbc04"
     button-4: "#808080"
-  # Brilho das luzes, de 1 a 100 (% do máximo do LED, mantendo o tom, como o V do HSV). A cor é convertida para o LED, que mostraria o hex de tela bem diferente.
+  # Brilho das luzes, de 0 a 100 (% do máximo).
   light-brightness: 50
-  # Por app: o atalho que cada botão envia, as teclas de troca de aba, se o app não usar ctrl+tab e ctrl+shift+tab, e, se definidas, as de troca de janela (previous-window e next-window), no lugar da troca pela Acessibilidade. Exemplo (descomente para usar):
+  # Atalhos por app (bundle identifier): o que cada botão envia e, se definidas, as teclas de troca de aba (padrão: ctrl+tab e ctrl+shift+tab) e de janela (padrão: pela Acessibilidade).
   apps:
-    # com.google.Chrome:
-    #   button-1: cmd+t
-    #   button-2: cmd+w
-    # No VS Code, ctrl+tab abre a lista de editores recentes em vez de trocar de aba.
     com.microsoft.VSCode:
-      previous-tab: cmd+opt+left
-      next-tab: cmd+opt+right
-      # Com window.nativeTabs, cada workspace do VS Code é uma aba de janela nativa, que a troca de janelas não alcança; o direcional para os lados envia estes atalhos, ligados no keybindings.json do VS Code a workbench.action.showPreviousWindowTab e workbench.action.showNextWindowTab.
-      previous-window: ctrl+opt+f18
-      next-window: ctrl+opt+f19
-# Visor do dispositivo: 2 colunas (a à esquerda, b à direita) por 4 linhas (1 no topo); cada célula mostra um widget: app, cpu, mem, gpu, mic, vpn, time, weekday ou date.
+      previous-tab: ctrl+opt+f18
+      next-tab: ctrl+opt+f19
+      previous-window: cmd+opt+left
+      next-window: cmd+opt+right
+
+# Visor do dispositivo: células a1 a b4 (a à esquerda, b à direita; 1 no topo). Widgets: app, cpu, mem, gpu, mic, vpn, time, weekday ou date.
 display:
   a1: app
   b1: mic
@@ -69,8 +62,8 @@ display:
   b3: date
   a4: mem
   b4: weekday
-  # Desativado (para usar, ponha numa célula no lugar de outro):
-  # b1: time
+
+# Grupos da barra. id: identificador; name: nome exibido; icon: SF Symbol; color (opcional): blue, orange, green, purple, pink, teal, yellow, indigo, mint, brown, red ou cyan; apps: bundle identifiers dos apps.
 groups:
   - id: dev
     name: Development
