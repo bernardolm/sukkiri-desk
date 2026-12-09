@@ -18,7 +18,7 @@ O SukkiriDesk é um app nativo de uso pessoal que complementa o Dock do macOS:
 
 O Dock nativo não agrupa apps, é ruim com muitas janelas do mesmo app, não tem widgets úteis e gasta tempo com efeitos. Outros docks também não resolveram.
 
-Por trás disso há uma motivação pessoal: uma área de trabalho bagunçada, com informação demais e coisas fora do lugar, tira foco e traz ansiedade. A ideia não é abrir espaço vazio, e sim deixar cada coisa no seu lugar e à mão, como no *mise en place* das cozinhas, para a cabeça ficar livre para a tarefa do momento.
+Uma área de trabalho bagunçada, com informação demais e coisas fora do lugar, tira o foco. A ideia não é abrir espaço vazio, e sim deixar cada coisa no seu lugar e à mão, como no *mise en place* das cozinhas, para a cabeça ficar livre para a tarefa do momento.
 
 O app prefere integrar ferramentas que já fazem bem o seu trabalho (como o Rectangle, para posicionar janelas) a reinventá-las.
 

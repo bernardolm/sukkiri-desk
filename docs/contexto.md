@@ -11,7 +11,7 @@ No uso do computador, perde-se foco, concentração e calma quando:
 - a área de trabalho parece desorganizada;
 - não se encontra rápido o que se procura;
 - fica a impressão de que as coisas estão fora do lugar;
-- há informação demais ao mesmo tempo, útil ou não (excesso de estímulos visuais e sensoriais).
+- há informação demais ao mesmo tempo, útil ou não (excesso de estímulos visuais).
 
 ### Controle pelo SayoDevice O3C++
 
